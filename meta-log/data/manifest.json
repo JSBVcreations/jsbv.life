@@ -225,7 +225,7 @@
    "files": [
     {
      "path": "pct-training/data/activities.json",
-     "kb": 3,
+     "kb": 4,
      "through": "2026-11-29"
     },
     {
@@ -662,7 +662,7 @@
    "files": [
     {
      "path": "body/data/body.json",
-     "kb": 11,
+     "kb": 12,
      "through": "2026-11-29"
     }
    ]

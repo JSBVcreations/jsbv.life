@@ -27,6 +27,7 @@
     {"date": "2026-11-27", "name": "Afternoon Hike", "miles": 3.74, "moving_min": 69.0, "gain_ft": 318, "pack_lb": null},
     {"date": "2026-11-27", "name": "Afternoon Hike - 11lb ruck", "miles": 3.65, "moving_min": 66.5, "gain_ft": 318, "pack_lb": 11},
     {"date": "2026-11-28", "name": "two lap twelve lb ruck", "miles": 6.87, "moving_min": 127.8, "gain_ft": 583, "pack_lb": 12},
-    {"date": "2026-11-29", "name": "Morning Hike - 14lb", "miles": 3.63, "moving_min": 63.8, "gain_ft": 318, "pack_lb": 14}
+    {"date": "2026-11-29", "name": "Morning Hike - 14lb", "miles": 3.63, "moving_min": 63.8, "gain_ft": 318, "pack_lb": 14},
+    {"date": "2026-11-29", "name": "Lunch Hike - 14lb", "miles": 1.22, "moving_min": 20.3, "gain_ft": 144, "pack_lb": 14}
   ]
 }
