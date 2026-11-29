@@ -8,11 +8,11 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JSBV.LIFE">
 <meta property="og:title" content="JSBV.LIFE">
-<meta property="og:description" content="Jack's personal data: a dashboard of the numbers being tracked, every dataset to dig into, and highlights like the 2019 Appalachian Trail.">
+<meta property="og:description" content="Jack's personal data: a momentum heatmap of every tracker, the projects built on it, and highlights like the 2019 Appalachian Trail.">
 <meta property="og:url" content="https://jsbv.life/">
 <meta property="og:image" content="https://jsbv.life/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Jack's personal data: a dashboard of the numbers being tracked, every dataset to dig into, and highlights like the 2019 Appalachian Trail.">
+<meta name="description" content="Jack's personal data: a momentum heatmap of every tracker, the projects built on it, and highlights like the 2019 Appalachian Trail.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -388,6 +388,69 @@ h2.sec { font: 700 var(--s-0)/1 var(--f-ui); letter-spacing: 0.2em; color: var(-
 .idx .card.body, .idx .card.hr { box-shadow: var(--lift, none), inset 0 2px 0 #ff4d6d; }
 .idx .card.mv { box-shadow: var(--lift, none), inset 0 2px 0 #4ea8ff; }
 .idx .card.wr { box-shadow: var(--lift, none), inset 0 2px 0 #ffd84a; }
+/* ---- Now: momentum heatmap (assets/views/now.js) */
+.now-ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+.now-nav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.now-nav .btn { min-width: 36px; }
+.now-nav .btn:disabled { opacity: .3; cursor: default; }
+h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacing: .08em; color: var(--hot); min-width: 9ch; text-align: center; }
+.seg button { padding: 0 12px; border: 1px solid var(--grid); margin-left: -1px; }
+.hm-box { padding: 16px 16px 12px; }
+.hm { display: grid; grid-template-columns: minmax(112px, 170px) repeat(var(--n), minmax(0, 1fr)) minmax(58px, auto) 52px; gap: 3px; align-items: stretch; font: 400 11px var(--f-data); }
+.hm-corner { min-height: 1px; }
+.hm-head { all: unset; cursor: pointer; text-align: center; color: var(--dim); font: 600 10px/1.15 var(--f-data); padding: 2px 0 4px; display: grid; }
+.hm-head small { font: 400 9px var(--f-ui); letter-spacing: .08em; text-transform: uppercase; }
+.hm-head.sun { color: var(--ink); }
+.hm-head:hover, .hm-head:focus-visible { color: var(--step); }
+.hm-head.future { opacity: .35; }
+.hm-sh { color: var(--dim); font: 600 9px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; text-align: right; align-self: end; padding-bottom: 4px; }
+.hm-umb { grid-column: 1 / -1; margin-top: 8px; font: 700 var(--s-0) var(--f-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--c); border-bottom: 1px solid color-mix(in srgb, var(--c) 35%, transparent); padding-bottom: 3px; }
+.hm-lab { display: flex; gap: 4px; align-items: center; color: var(--ink); font: 500 var(--s-0) var(--f-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hm-lab span { overflow: hidden; text-overflow: ellipsis; }
+.hm-lab i { font-style: normal; color: var(--dim); }
+.hm-lab.stale { color: var(--dim); }
+.hm-lab.all { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--hot); }
+.hm-c { min-height: 20px; border-radius: 3px; background: rgba(220,216,255,.03); display: grid; place-items: center; cursor: pointer; color: var(--void); font: 600 11px var(--f-data); transition: transform .12s var(--ease); }
+.hm-c:hover { outline: 1px solid var(--hot); z-index: 1; }
+.hm-c.none { background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(138,132,184,.14) 3px 4px); cursor: default; }
+.hm-c.zero { background: rgba(220,216,255,.06); color: var(--dim); }
+.hm-c.thin { opacity: .5; }
+.hm-c.future { background: none; border: 1px dashed rgba(138,132,184,.16); cursor: default; }
+.hm-c.all { min-height: 26px; }
+.hm-c span { mix-blend-mode: normal; text-shadow: 0 0 2px rgba(255,255,255,.25); }
+.hm-v { text-align: right; color: var(--ink); font: 600 11px var(--f-data); align-self: center; white-space: nowrap; }
+.hm-v small { display: block; color: var(--dim); font-weight: 400; font-size: 9px; }
+.hm-d { text-align: right; align-self: center; color: var(--dim); font: 600 11px var(--f-data); white-space: nowrap; }
+.hm-d.up { color: var(--trail); } .hm-d.dn { color: var(--climb); }
+.hm-key { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 12px; font: 400 11px var(--f-data); color: var(--dim); }
+.hm-key .ramp { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, #dcd8ff 10%, #0d0b1c), #dcd8ff); }
+.hm-key i.k { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.hm-key i.k.zero { background: rgba(220,216,255,.06); } .hm-key i.k.none { background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(138,132,184,.3) 3px 4px); }
+.day-life { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-life .chip { padding: 3px 8px; }
+.day-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; align-items: start; }
+.day-p h2 { color: var(--c); }
+.day-p h3 { margin-top: 4px; }
+.day-t { width: 100%; border-collapse: collapse; font: 400 var(--s-0) var(--f-data); }
+.day-t tr.ds th { text-align: left; padding: 8px 0 3px; color: var(--dim); font: 600 10px var(--f-ui); letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px solid var(--grid); }
+.day-t td { padding: 3px 6px 3px 0; color: var(--ink); }
+.day-t td:first-child { min-width: 0; }
+.day-t td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day-t td.dim { color: var(--dim); }
+.day-t td.pbar { width: 22%; min-width: 50px; }
+.day-t td.pbar i { display: block; height: 6px; border-radius: 3px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.day-l { margin: 0; padding-left: 18px; font: 400 var(--s-0)/1.6 var(--f-data); color: var(--dim); }
+.day-l b { color: var(--ink); font-weight: 600; }
+.r-tab td, .r-tab th { white-space: nowrap; }
+@media (max-width: 640px) {
+  .hm { grid-template-columns: 86px repeat(var(--n), minmax(0, 1fr)) 40px; gap: 2px; }
+  .hm .hm-v { display: none; }
+  .hm .hm-sh.v { display: none; }
+  .hm-head { font-size: 8px; } .hm-head small { font-size: 7px; }
+  .hm.dense .hm-head:not(.sun) { color: transparent; }
+  .hm-lab { font-size: 10px; } .hm-c { min-height: 16px; font-size: 9px; } .hm-d { font-size: 9px; }
+  h2.now-when { font-size: var(--s-2); }
+}
 @media (max-width: 560px) { .hero { padding: 14px; } .hero .huge { font-size: 2.6rem; } .tiles { grid-template-columns: 1fr; } }
 </style>
 
@@ -397,19 +460,33 @@ h2.sec { font: 700 var(--s-0)/1 var(--f-ui); letter-spacing: 0.2em; color: var(-
   </header>
 
   <nav class="site" data-here="home" data-root="1"></nav>
-  <nav class="ptabs inview" id="subnav" aria-label="Data views" hidden>
-    <a href="#data">All data</a>
+  <nav class="ptabs inview" id="subnav-p" aria-label="Projects" hidden>
+    <a href="#report">Dashboard</a>
+    <a href="#pct">PCT</a>
+    <a href="#fitness">Fitness</a>
+    <a href="#health">Health</a>
+    <a href="#media">Media</a>
+    <a href="#movies" data-v="watched">Movies &amp; TV</a>
+    <a href="#experiments">Lab</a>
+    <a href="#tools">Analyses</a>
+  </nav>
+  <nav class="ptabs inview" id="subnav" aria-label="Raw data" hidden>
+    <a href="#data">Datasets</a>
+    <a href="#days">Days</a>
     <a href="#explore">Explorer</a>
     <a href="#calendar">Calendar</a>
     <a href="#gantt">Gantt</a>
-    <a href="#experiments">Lab</a>
-    <a href="months/">Report//cards</a>
-    <a href="timelines/">Time//lines</a>
   </nav>
 
   <div id="boot" class="note">Loading data…</div>
 
-  <!-- ============================================================ REPORT CARD -->
+  <!-- ============================================================ NOW (home: momentum heatmap, assets/views/now.js) -->
+  <div class="view" id="v-now" hidden>
+    <div class="now-ctl" id="now-ctl"></div>
+    <div id="now-body"></div>
+  </div>
+
+  <!-- ============================================================ DASHBOARD (Projects; the old home) -->
   <div class="view" id="v-report" hidden>
     <div class="heroes">
       <section class="hero pct" id="hero-pct" aria-labelledby="hp-h"><h2 id="hp-h">PCT//PREP</h2><p class="note">Loading the training tracker…</p></section>
@@ -515,9 +592,22 @@ h2.sec { font: 700 var(--s-0)/1 var(--f-ui); letter-spacing: 0.2em; color: var(-
       <h2>Records</h2>
       <div class="scroll"><table class="dtab" id="d-records"></table></div>
     </section>
-    <h2 class="sec">Tools</h2>
-    <div class="cards wide" id="d-games"></div>
+  </div>
+
+  <!-- ============================================================ RAW › DAYS (assets/views/records.js) -->
+  <div class="view" id="v-days" hidden>
+    <section class="box">
+      <h2>Days</h2>
+      <div class="row" id="r-ctl"></div>
+      <p class="note" id="r-meta"></p>
+      <div class="scroll" style="max-height:70vh;overflow:auto"><table class="dtab r-tab" id="r-table"></table></div>
+    </section>
+  </div>
+
+  <!-- ============================================================ PROJECTS › ANALYSES -->
+  <div class="view" id="v-tools" hidden>
     <div class="cards wide" id="d-tools"></div>
+    <div class="cards wide" id="d-games"></div>
   </div>
 
   <!-- ============================================================ GANTT (every dataset's coverage, toggleable) -->
@@ -674,7 +764,7 @@ h2.sec { font: 700 var(--s-0)/1 var(--f-ui); letter-spacing: 0.2em; color: var(-
   <dialog id="rc" aria-labelledby="rc-t"><div class="rc-in" id="rc-in"></div></dialog>
 
   <section class="box priv" id="priv" aria-labelledby="priv-h">
-    <h2 id="priv-h">Private data</h2>
+    <h2 id="priv-h">Raw database</h2>
     <p class="note" id="priv-state"></p>
     <form id="priv-form" class="row" autocomplete="off">
       <label class="field"><span>Passphrase</span><input type="password" id="priv-pass" autocomplete="current-password" required></label>

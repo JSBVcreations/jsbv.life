@@ -83,13 +83,15 @@ function renderData() {
   const groups = [['fitness', 'Fitness'], ['health', 'Health'], ['media', 'Media'], ['sky', 'Sky']];
   const body = el('tbody', {}, groups.flatMap(([k, label]) => daily.datasets.filter((d) => !HIDE_IN_DATA.has(d.id) && clusterOf(d) === k).map((d) => dsRow(d, label))));
   $('#d-table').replaceChildren(el('thead', {}, el('tr', {}, ['Dataset', 'Group', 'Main number', DV.span === 'year' ? String(lastYear) : 'All time', 'With data', 'Since', 'Through', 'Fresh', ''].map((h, i) => el('th', { scope: 'col', className: [0, 1, 2, 7].includes(i) ? 'l' : '', text: h })))), body);
-  gamesCard().then((c) => { $('#d-games').replaceChildren(...(c ? [c] : [])); });
   $('#d-records').replaceChildren(...recordsTable());
+}
+// Projects › Analyses (#tools): the pages that read across datasets, plus the games card (moved off Data on Nov 29 2026)
+function renderTools() {
+  gamesCard().then((c) => { $('#d-games').replaceChildren(...(c ? [c] : [])); });
   $('#d-tools').replaceChildren(
-    el('div', { className: 'card' }, [el('h3', { text: 'Explorer' }), linkRow([['#explore', 'Open the explorer']])]),
+    el('div', { className: 'card', style: '--acc:#3ff0ff' }, [el('h3', { text: 'Lab' }), linkRow([['#experiments/links', 'Links'], ['#experiments/shifts', 'Shifts'], ['#experiments/ridge', 'Ridgeline'], ['#experiments/clock', 'Decade clock'], ['#experiments/wimhof', 'Wim Hof'], ['#experiments/eras', 'Musical eras']])]),
     el('div', { className: 'card', style: '--acc:#ff6fd8' }, [el('h3', { text: 'TIME//LINES' }), ...(TLS && TLS.timelines.length ? [el('dl', {}, TLS.timelines.flatMap((t) => [el('dt', { text: t.name }), el('dd', { text: `${t.start} → ${t.end}` })]))] : []), linkRow([['timelines/', 'Open TIME//LINES']])]),
-    el('div', { className: 'card' }, [el('h3', { text: 'Calendar' }), linkRow([['#calendar', 'Open the calendar']])]),
-    el('div', { className: 'card', style: '--acc:#9b7bff' }, [el('h3', { text: 'REPORT//CARDS' }), linkRow([['months/', 'Open the report cards']])]),
+    el('div', { className: 'card', style: '--acc:#9b7bff' }, [el('h3', { text: 'REPORT//CARDS' }), linkRow([['months/', 'Months'], ['months/#seasons', 'Seasons']])]),
     el('div', { className: 'card', style: '--acc:#c7a6ff' }, [el('h3', { text: 'SKY//LOG' }), linkRow([['sky/', 'Wheel'], ['astro/#now', 'Transits now'], ['astro/#lens', 'Data by Moon + retrograde']])]));
 }
 // ================================================================ TRAILS + PROJECTS
@@ -167,7 +169,7 @@ async function renderHealth() {
   ])); }
   for (const d of daily.datasets.filter((x) => x.site && x.site.group)) cards.push(el('div', { className: 'card' }, [el('h3', { text: d.name }),
     linkRow([[() => openInExplorer([[d.id, d.metrics[0].id, null, [], false]], d.offset, d.end), 'Chart it']])]));
-  if (PRIV.box && !daily.datasets.some((x) => x.site && x.site.group)) cards.push(el('div', { className: 'card' }, [el('h3', { text: 'Private' }), linkRow([['#data', 'Unlock on Data']])]));
+  if (PRIV.box && !daily.datasets.some((x) => x.site && x.site.group)) cards.push(el('div', { className: 'card' }, [el('h3', { text: 'Private' }), linkRow([['#data', 'Unlock on Raw']])]));
   $('#h-cards').replaceChildren(...cards);
 }
 function renderProjects() {
@@ -200,4 +202,4 @@ function renderProjects() {
   $('#p-cards').replaceChildren(...cards);
 }
 
-export { renderData, renderPct, renderTrails, renderHealth, renderProjects };
+export { renderData, renderTools, renderPct, renderTrails, renderHealth, renderProjects };
