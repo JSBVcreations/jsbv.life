@@ -11,7 +11,7 @@ import { loadDaily } from '../daily.js';
 export const HIDE_M = new Set(['body:night_h']);
 export let daily, DS = {}, LIFE = [], TLS = null, today, DATA_A, DATA_B, lastYear, MAXI;
 export let YR, MO, WK, DOW;   // calendar keys for every day index
-export const PRIV = { box: null, ids: [], key: null };
+export const PRIV = { box: null, ids: [], key: null, open: false };   // open: the saved key opened private.enc.json (unlocks Raw)
 export const sw = (c) => el('i', { className: 'sw', style: `background:${c};box-shadow:0 0 8px ${c}` });
 export const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const linkRow = (items) => el('div', { className: 'links' }, items.map(([to, label]) => typeof to === 'function'
@@ -38,7 +38,7 @@ async function privateDatasets() {
   if (!PRIV.box || !window.crypto || !crypto.subtle) return [];
   const saved = store.get();
   if (!saved || saved.salt !== PRIV.box.salt) return [];
-  try { return (await openBox(await crypto.subtle.importKey('raw', b64d(saved.k), 'AES-GCM', false, ['decrypt']))).datasets; }
+  try { const box = await openBox(await crypto.subtle.importKey('raw', b64d(saved.k), 'AES-GCM', false, ['decrypt'])); PRIV.open = true; return box.datasets; }
   catch (e) { store.clear(); return []; }
 }
 

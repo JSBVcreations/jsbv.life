@@ -5,14 +5,18 @@ import { loadData, PRIV, DS, store, openBox, b64d, b64e } from './state.js';
 
 // view → [module, export to call, data it needs: 'summary' (Home), 'full' (daily.json and the rest) or null (none)]
 const VIEWS = {
+  now: ['./now.js', 'render', 'full'],
   report: ['./report.js', 'render', 'summary'],
   pct: ['./data.js', 'renderPct', 'full'], fitness: ['./data.js', 'renderTrails', 'full'], health: ['./data.js', 'renderHealth', 'full'], media: ['./data.js', 'renderProjects', 'full'], data: ['./data.js', 'renderData', 'full'],
   experiments: ['./lab.js', 'render', 'full'], explore: ['./explore.js', 'render', 'full'], calendar: ['./calendar.js', 'render', 'full'], gantt: ['./gantt.js', 'render', 'full'],
-  watched: ['./movies.js', 'render', null],
+  watched: ['./movies.js', 'render', null], tools: ['./data.js', 'renderTools', 'full'], days: ['./records.js', 'render', 'full'],
 };
-const TITLES = { pct: 'PCT', watched: 'Movies & TV', fitness: 'Fitness', health: 'Health', media: 'Media', data: 'Data', experiments: 'Lab', explore: 'Explorer', calendar: 'Calendar', gantt: 'Gantt' };   // browser tab + history
-const NAV_OF = { report: 'home', pct: 'pct', fitness: 'fitness', health: 'health', media: 'media', data: 'data', experiments: 'data', explore: 'data', calendar: 'data', gantt: 'data', watched: 'media' };
-const ALIAS = { highlights: 'fitness', trails: 'fitness', projects: 'media', report: 'report', movies: 'watched' };
+const TITLES = { now: 'Now', report: 'Dashboard', tools: 'Analyses', days: 'Days', pct: 'PCT', watched: 'Movies & TV', fitness: 'Fitness', health: 'Health', media: 'Media', data: 'Data', experiments: 'Lab', explore: 'Explorer', calendar: 'Calendar', gantt: 'Gantt' };   // browser tab + history
+// Three sections (Nov 29 2026): Now (the momentum heatmap) · Projects (every page that pulls something out of the data) · Raw (the data itself, behind the passphrase)
+const NAV_OF = { now: 'now', report: 'projects', pct: 'projects', fitness: 'projects', health: 'projects', media: 'projects', watched: 'projects', experiments: 'projects', tools: 'projects',
+  data: 'raw', days: 'raw', explore: 'raw', calendar: 'raw', gantt: 'raw' };
+const RAW = new Set(['data', 'days', 'explore', 'calendar', 'gantt']);
+const ALIAS = { highlights: 'fitness', trails: 'fitness', projects: 'report', dashboard: 'report', home: 'now', movies: 'watched', raw: 'data' };
 
 // Fetch a view's module (and its imports) while its data loads, without running it before the data is in.
 const preloaded = new Set();
@@ -25,7 +29,7 @@ const REPORT_JSON = ['pct-training/data/training.json', 'meta-log/data/months.js
 let booted = false, turn = 0;
 async function route() {
   const [base, sub] = location.hash.slice(1).split('/');
-  let v = VIEWS[ALIAS[base] || base] ? ALIAS[base] || base : 'report';
+  let v = VIEWS[ALIAS[base] || base] ? ALIAS[base] || base : 'now';
   if (base === 'experiments' && sub === 'race') { location.replace('pct-training/#low-tide'); return; }
   const my = ++turn, [path, fn, need] = VIEWS[v];
   let mod;
@@ -39,20 +43,22 @@ async function route() {
     if ($('#boot')) $('#boot').replaceWith(msg); else $('#v-' + v).prepend(msg);
     return;
   }
-  if (mod.available === false) { v = 'report'; if (my === turn) { location.replace('#report'); } return; }
+  if (mod.available === false) { v = 'now'; if (my === turn) { location.replace('#now'); } return; }
   if (my !== turn) return;   // a newer hash arrived while this one loaded
   if (!booted) {
     booted = true; $('#boot')?.remove();
     try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch (e) {}
     if (my !== turn) return;
   }
-  for (const k in VIEWS) $('#v-' + k).hidden = k !== v;
+  const locked = RAW.has(v) && !PRIV.open;
+  for (const k in VIEWS) $('#v-' + k).hidden = k !== v || locked;
   window.SiteNav?.here(NAV_OF[v]);
-  const tool = v === 'data' || v === 'explore' || v === 'calendar' || v === 'gantt' || v === 'experiments'; $('#subnav').hidden = !tool;
-  const privHere = v === 'data';
-  privPanel();   // wires the form once and marks the nav when unlocked; the panel itself only shows on Data
-  $('#priv').hidden = !PRIV.box || !(window.crypto && crypto.subtle) || !privHere;
-  for (const a of document.querySelectorAll('#subnav a')) { if (a.getAttribute('href') === '#' + v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  const sec = NAV_OF[v];
+  $('#subnav').hidden = sec !== 'raw'; $('#subnav-p').hidden = sec !== 'projects';
+  privPanel();   // wires the form once; the panel is the Raw lock, and shows (to lock again) on Data once open
+  $('#priv').hidden = !(locked || (v === 'data' && PRIV.open));
+  for (const a of document.querySelectorAll('#subnav a, #subnav-p a')) { if ((a.dataset.v || a.getAttribute('href').slice(1)) === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  if (locked) { document.title = 'Raw · JSBV.LIFE'; $('#priv-pass')?.focus({ preventScroll: true }); return; }
   const r = mod[fn](sub);
   document.title = (mod.subTitle ? mod.subTitle() : '') + (TITLES[v] ? TITLES[v] + ' · ' : '') + 'JSBV.LIFE';
   await r;
@@ -62,14 +68,14 @@ async function route() {
 let privWired = false;
 function privPanel() {
   if (privWired) return; privWired = true;
-  const sec = $('#priv');
-  if (!PRIV.box || !(window.crypto && crypto.subtle)) { sec.hidden = true; return; }
+  const can = PRIV.box && window.crypto && crypto.subtle;
+  if (!can) { $('#priv-form').hidden = true; $('#priv-state').textContent = PRIV.box ? 'This browser can\'t check the passphrase here (it needs https or localhost).' : 'No sealed file (meta-log/data/private.enc.json) to check the passphrase against.'; return; }
   const names = PRIV.ids.map((id) => DS[id] ? DS[id].name : id);
-  if (PRIV.ids.length) { const nav = document.querySelector('nav.site.primary');
-    if (nav && !nav.querySelector('.priv-on')) nav.append(el('a', { className: 'priv-on', href: '#data', title: 'Private data unlocked on this browser', text: '●' }));
-    sec.classList.add('on'); $('#priv-form').hidden = true; $('#priv-lock').hidden = false;
-    $('#priv-state').textContent = `Unlocked on this browser: ${names.join(', ')}.`; }
-  $('#priv-lock').onclick = () => { store.clear(); location.reload(); };
+  if (PRIV.open) { const nav = document.querySelector('nav.site.primary');
+    if (nav && !nav.querySelector('.priv-on')) nav.append(el('a', { className: 'priv-on', href: '#data', title: 'Raw database unlocked on this browser', text: '●' }));
+    secOn(); $('#priv-state').textContent = `Unlocked on this browser${names.length ? `, with the private datasets: ${names.join(', ')}` : ''}.`; }
+  else $('#priv-state').textContent = 'Raw is locked. The passphrase is the one for the private data.';
+  $('#priv-lock').onclick = () => { store.clear(); location.hash = '#now'; location.reload(); };
   $('#priv-form').onsubmit = async (ev) => {
     ev.preventDefault(); const msg = $('#priv-msg'); msg.textContent = 'Checking…';
     try {
@@ -81,6 +87,7 @@ function privPanel() {
     } catch (e) { msg.textContent = 'That passphrase doesn\'t open it.'; $('#priv-pass').select(); }
   };
 }
+function secOn() { $('#priv').classList.add('on'); $('#priv-form').hidden = true; $('#priv-lock').hidden = false; }
 
 addEventListener('hashchange', route);
 route();

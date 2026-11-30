@@ -1,6 +1,6 @@
 /* JSBV.LIFE shared navigation, loaded by every page (the root page too).
-   1 Primary menu: <nav class="site" data-here="fitness" data-crumb="IRON//LOG"> becomes the six sections
-     (Home · PCT · Fitness · Health · Media · Data) with the current one marked, a jump button, and a breadcrumb
+   1 Primary menu: <nav class="site" data-here="fitness" data-crumb="IRON//LOG"> becomes the three sections
+     (Now · Projects · Raw) with the current one marked, a jump button, and a breadcrumb
      Section › Page › Tab under it. On the root page add data-root="1": its links are bare hashes and main.js
      marks the section with SiteNav.here(key). The bar sticks to the top on wide screens and sits at the bottom on phones.
    2 Jump box: "/" (or the ⌕ button) opens a list of every page and tab; type to filter, Enter or click to go.
@@ -13,13 +13,17 @@
    A 'resize' event follows every switch, so charts that measure their box redraw at their real width. */
 (function () {
   const ROOT = new URL('../', document.currentScript.src).href.replace(location.origin, '');
-  const PRIMARY = [['home', 'Home', '#report'], ['pct', 'PCT', '#pct'], ['fitness', 'Fitness', '#fitness'], ['health', 'Health', '#health'], ['media', 'Media', '#media'], ['data', 'Data', '#data']];
-  const ALIAS = { experiments: 'data', trails: 'fitness', projects: 'media', movies: 'media' };   // old section names still land
+  // Three sections since Nov 29 2026: Now (momentum heatmap) · Projects (every page that pulls something out of the data) · Raw (the data, behind the passphrase).
+  // Sub-pages keep their old data-here (pct, fitness, health, media, data): it now names the Projects group, shown as the middle breadcrumb.
+  const PRIMARY = [['now', 'Now', '#now'], ['projects', 'Projects', '#report'], ['raw', 'Raw', '#data']];
+  const GROUP = { pct: ['PCT', '#pct'], fitness: ['Fitness', '#fitness'], health: ['Health', '#health'], media: ['Media', '#media'], data: ['Analyses', '#tools'] };
+  const ALIAS = { home: 'now', pct: 'projects', fitness: 'projects', health: 'projects', media: 'projects', data: 'projects', experiments: 'projects', trails: 'projects', movies: 'projects' };
   const mk = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); if (kids) e.append(...kids.filter((k) => k != null)); return e; };
 
   // Every page and tab, for the jump box: [label, section, path from the site root, extra search words]
   const DEST = [
-    ['Home', 'home', '#report', 'report card dashboard tiles'],
+    ['Now', 'now', '#now', 'home momentum heatmap today week month'],
+    ['Dashboard', 'projects', '#report', 'report card tiles old home'],
     ['PCT', 'pct', '#pct', 'pacific crest trail hub'],
     ['PCT//PREP · Plan', 'pct', 'pct-training/#plan', 'training weeks hike log'], ['PCT//PREP · Calendar', 'pct', 'pct-training/#calendar'],
     ['PCT//PREP · Low tide', 'pct', 'pct-training/#low-tide', '2019 floor race'], ['PCT//PREP · Days', 'pct', 'pct-training/#days'],
@@ -52,8 +56,9 @@
     ['WORD//COUNT · Pace', 'media', 'writing/#pace', 'writing words per hour'], ['WORD//COUNT · Links', 'media', 'writing/#links', 'writing correlations good days'],
     ['WORD//COUNT · Log', 'media', 'writing/#log', 'writing sessions'],
     ['GAME//LOG · Fortnite', 'media', 'games/#fortnite', 'video games seasons'], ['GAME//LOG · Seasons', 'media', 'games/#seasons', 'video games table'],
-    ['Data', 'data', '#data', 'datasets all'], ['Explorer', 'data', '#explore', 'chart any metric'], ['Calendar', 'data', '#calendar', 'heatmap'],
-    ['Gantt', 'data', '#gantt', 'life chapters'],
+    ['Raw · Datasets', 'raw', '#data', 'data all private unlock'], ['Raw · Days', 'raw', '#days', 'table rows csv download database'],
+    ['Raw · Explorer', 'raw', '#explore', 'chart any metric'], ['Raw · Calendar', 'raw', '#calendar', 'heatmap'],
+    ['Raw · Gantt', 'raw', '#gantt', 'life chapters'], ['Analyses', 'data', '#tools', 'tools lab timelines sky report cards games'],
     ['Lab · Links', 'data', '#experiments/links', 'correlation what moves together any two numbers scatter day-ahead lag'], ['Lab · Shifts', 'data', '#experiments/shifts', 'level change step break'], ['Lab · Year rings', 'data', '#experiments/rings'],
     ['Lab · Shape of a week', 'data', '#experiments/week', 'weekday'], ['Lab · Tide', 'data', '#experiments/tide'],
     ['Lab · Ridgeline', 'data', '#experiments/ridge'],
@@ -72,6 +77,7 @@
   // a root-page address: a bare hash on the root page, a path from the root anywhere else
   const href = (p) => (p.startsWith('#') && isRoot() ? p : ROOT + p);
   const SEC = Object.fromEntries(PRIMARY.map(([k, l]) => [k, l]));
+  for (const k in GROUP) SEC[k] = 'Projects · ' + GROUP[k][0];
 
   let navEl = null;
   function here(key) {
@@ -90,9 +96,11 @@
       here(nav.dataset.here);
       const crumbs = (nav.dataset.crumb || '').split('|').filter(Boolean);
       if (crumbs.length) {
-        const sec = ALIAS[nav.dataset.here] || nav.dataset.here, trail = mk('div', { className: 'crumbs' });
+        const sec = ALIAS[nav.dataset.here] || nav.dataset.here, trail = mk('div', { className: 'crumbs' }), grp = GROUP[nav.dataset.here];
         trail.setAttribute('aria-label', 'You are here');
-        trail.append(mk('a', { href: href((PRIMARY.find((p) => p[0] === sec) || PRIMARY[0])[2]), textContent: SEC[sec] || 'Home' }));
+        const P = PRIMARY.find((p) => p[0] === sec) || PRIMARY[0];
+        trail.append(mk('a', { href: href(P[2]), textContent: P[1] }));
+        if (grp) trail.append(mk('span', { className: 'sep', textContent: '›', ariaHidden: 'true' }), mk('a', { href: href(grp[1]), textContent: grp[0] }));
         crumbs.forEach((c, i) => { trail.append(mk('span', { className: 'sep', textContent: '›', ariaHidden: 'true' })); trail.append(mk(i === crumbs.length - 1 ? 'b' : 'span', { textContent: c })); });
         trail.append(mk('span', { className: 'tabcrumb' }));
         nav.after(trail);
