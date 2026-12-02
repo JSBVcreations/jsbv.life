@@ -11,14 +11,14 @@
     "/#explore",
     "pct-training/#recovery"
    ],
-   "through": "2026-11-27",
-   "age_days": 4,
+   "through": "2026-11-30",
+   "age_days": 1,
    "stale": false,
    "files": [
     {
      "path": "meta-log/data/health.json",
      "kb": 58,
-     "through": "2026-11-27"
+     "through": "2026-11-30"
     }
    ]
   },
@@ -508,7 +508,7 @@
     },
     {
      "path": "meta-log/data/days/exercise.json",
-     "kb": 4,
+     "kb": 5,
      "through": null
     },
     {
