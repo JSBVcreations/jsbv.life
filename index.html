@@ -444,7 +444,7 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .day-l a { color: inherit; text-decoration: none; } .day-l a:hover b, .day-l a:focus-visible b { color: var(--step); text-decoration: underline; }
 .hm-pop { position: fixed; z-index: 71; max-width: min(560px, calc(100vw - 12px)); background: rgba(7,6,15,0.97); border: 1px solid var(--edge-hi); padding: 8px 10px 10px; font: 400 var(--s-0) var(--f-data); color: var(--ink); }
 .hm-pop > b { display: block; margin-bottom: 6px; color: var(--dim); font-weight: 600; }
-.hm-pop-row { display: flex; gap: 8px; overflow-x: auto; }
+.hm-pop-row { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 4px; margin: 0 -3px; }   /* room for the hover outline inside the scroller */
 .hm-pop-row a { flex: 0 0 76px; display: grid; gap: 3px; color: var(--ink); text-decoration: none; }
 .hm-pop-row img, .hm-pop-row .ph { width: 76px; height: 112px; object-fit: cover; border-radius: 3px; background: rgba(220,216,255,.06); }
 .hm-pop-row .ph { display: grid; place-items: center; padding: 4px; text-align: center; font-size: 10px; overflow: hidden; }
@@ -480,7 +480,7 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
     <a href="#experiments">Lab</a>
     <a href="#tools">Analyses</a>
   </nav>
-  <nav class="ptabs inview" id="subnav" aria-label="Raw data" hidden>
+  <nav class="ptabs inview" id="subnav" aria-label="Data" hidden>
     <a href="#data">Datasets</a>
     <a href="#days">Days</a>
     <a href="#explore">Explorer</a>
@@ -774,7 +774,7 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
   <dialog id="rc" aria-labelledby="rc-t"><div class="rc-in" id="rc-in"></div></dialog>
 
   <section class="box priv" id="priv" aria-labelledby="priv-h">
-    <h2 id="priv-h">Raw database</h2>
+    <h2 id="priv-h">Data</h2>
     <p class="note" id="priv-state"></p>
     <form id="priv-form" class="row" autocomplete="off">
       <label class="field"><span>Passphrase</span><input type="password" id="priv-pass" autocomplete="current-password" required></label>

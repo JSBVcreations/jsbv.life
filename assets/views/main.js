@@ -58,7 +58,7 @@ async function route() {
   privPanel();   // wires the form once; the panel is the Raw lock, and shows (to lock again) on Data once open
   $('#priv').hidden = !(locked || (v === 'data' && PRIV.open));
   for (const a of document.querySelectorAll('#subnav a, #subnav-p a')) { if ((a.dataset.v || a.getAttribute('href').slice(1)) === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-  if (locked) { document.title = 'Raw · JSBV.LIFE'; $('#priv-pass')?.focus({ preventScroll: true }); return; }
+  if (locked) { document.title = 'Data · JSBV.LIFE'; $('#priv-pass')?.focus({ preventScroll: true }); return; }
   const r = mod[fn](sub);
   document.title = (mod.subTitle ? mod.subTitle() : '') + (TITLES[v] ? TITLES[v] + ' · ' : '') + 'JSBV.LIFE';
   await r;
@@ -72,9 +72,9 @@ function privPanel() {
   if (!can) { $('#priv-form').hidden = true; $('#priv-state').textContent = PRIV.box ? 'This browser can\'t check the passphrase here (it needs https or localhost).' : 'No sealed file (meta-log/data/private.enc.json) to check the passphrase against.'; return; }
   const names = PRIV.ids.map((id) => DS[id] ? DS[id].name : id);
   if (PRIV.open) { const nav = document.querySelector('nav.site.primary');
-    if (nav && !nav.querySelector('.priv-on')) nav.append(el('a', { className: 'priv-on', href: '#data', title: 'Raw database unlocked on this browser', text: '●' }));
+    if (nav && !nav.querySelector('.priv-on')) nav.append(el('a', { className: 'priv-on', href: '#data', title: 'Data unlocked on this browser', text: '●' }));
     secOn(); $('#priv-state').textContent = `Unlocked on this browser${names.length ? `, with the private datasets: ${names.join(', ')}` : ''}.`; }
-  else $('#priv-state').textContent = 'Raw is locked. The passphrase is the one for the private data.';
+  else $('#priv-state').textContent = 'Data is locked. The passphrase is the one for the private data.';
   $('#priv-lock').onclick = () => { store.clear(); location.hash = '#now'; location.reload(); };
   $('#priv-form').onsubmit = async (ev) => {
     ev.preventDefault(); const msg = $('#priv-msg'); msg.textContent = 'Checking…';

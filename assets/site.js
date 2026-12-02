@@ -15,7 +15,7 @@
   const ROOT = new URL('../', document.currentScript.src).href.replace(location.origin, '');
   // Three sections since Nov 29 2026: Now (momentum heatmap) · Projects (every page that pulls something out of the data) · Raw (the data, behind the passphrase).
   // Sub-pages keep their old data-here (pct, fitness, health, media, data): it now names the Projects group, shown as the middle breadcrumb.
-  const PRIMARY = [['now', 'Now', '#now'], ['projects', 'Projects', '#report'], ['raw', 'Raw', '#data']];
+  const PRIMARY = [['now', 'Now', '#now'], ['projects', 'Projects', '#report'], ['raw', 'Data', '#data']];
   const GROUP = { pct: ['PCT', '#pct'], fitness: ['Fitness', '#fitness'], health: ['Health', '#health'], media: ['Media', '#media'], data: ['Analyses', '#tools'] };
   const ALIAS = { home: 'now', pct: 'projects', fitness: 'projects', health: 'projects', media: 'projects', data: 'projects', experiments: 'projects', trails: 'projects', movies: 'projects' };
   const mk = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); if (kids) e.append(...kids.filter((k) => k != null)); return e; };
@@ -56,9 +56,9 @@
     ['WORD//COUNT · Pace', 'media', 'writing/#pace', 'writing words per hour'], ['WORD//COUNT · Links', 'media', 'writing/#links', 'writing correlations good days'],
     ['WORD//COUNT · Log', 'media', 'writing/#log', 'writing sessions'],
     ['GAME//LOG · Fortnite', 'media', 'games/#fortnite', 'video games seasons'], ['GAME//LOG · Seasons', 'media', 'games/#seasons', 'video games table'],
-    ['Raw · Datasets', 'raw', '#data', 'data all private unlock'], ['Raw · Days', 'raw', '#days', 'table rows csv download database'],
-    ['Raw · Explorer', 'raw', '#explore', 'chart any metric'], ['Raw · Calendar', 'raw', '#calendar', 'heatmap'],
-    ['Raw · Gantt', 'raw', '#gantt', 'life chapters'], ['Analyses', 'data', '#tools', 'tools lab timelines sky report cards games'],
+    ['Data · Datasets', 'raw', '#data', 'data all private unlock'], ['Data · Days', 'raw', '#days', 'table rows csv download database'],
+    ['Data · Explorer', 'raw', '#explore', 'chart any metric'], ['Data · Calendar', 'raw', '#calendar', 'heatmap'],
+    ['Data · Gantt', 'raw', '#gantt', 'life chapters'], ['Analyses', 'data', '#tools', 'tools lab timelines sky report cards games'],
     ['Lab · Links', 'data', '#experiments/links', 'correlation what moves together any two numbers scatter day-ahead lag'], ['Lab · Shifts', 'data', '#experiments/shifts', 'level change step break'], ['Lab · Year rings', 'data', '#experiments/rings'],
     ['Lab · Shape of a week', 'data', '#experiments/week', 'weekday'], ['Lab · Tide', 'data', '#experiments/tide'],
     ['Lab · Ridgeline', 'data', '#experiments/ridge'],
