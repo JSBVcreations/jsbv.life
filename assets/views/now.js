@@ -224,7 +224,6 @@ async function dayView(d) {
       ` ${num(V.words[i])} words${V.start[i] ? ` · ${V.start[i]}–${V.finish[i] || ''}` : ''}${V.music[i] ? ` · ${V.music[i]}` : ''}`])))); }
   if (wt && wt.titles) { const T = wt.titles.filter((t) => sittings(t).includes(d));
     if (T.length) extra.media.push(el('h3', { text: 'On screen' }), el('ul', { className: 'day-l' }, T.map((t) => el('li', {}, [el('a', { href: review(t), title: 'Open my review' }, [el('b', { text: t.t })]), ` ${t.type === 'tv' ? 'TV' : 'movie'}${t.first === s ? ' · first sitting' : t.last === s ? ' · last sitting' : ''}`])))); }
-    if (T.length) extra.media.push(el('h3', { text: 'On screen' }), el('ul', { className: 'day-l' }, T.map((t) => el('li', {}, [el('b', { text: t.t }), ` ${t.type === 'tv' ? 'TV' : 'movie'}${t.first === s ? ' · first sitting' : t.last === s ? ' · last sitting' : ' · between sittings'}`])))); }
   for (const u of ['fitness', 'health', 'media', 'sky']) if (groups[u] || extra[u].length) out.push(panel(u, titles[u], [groups[u] ? table(groups[u]) : null, ...extra[u]]));
   const life = LIFE.filter((l) => d >= l.a && d <= l.b);
   const head = el('div', { className: 'day-life' }, life.map((l) => el('span', { className: 'chip', style: `border-color:${l.color}` }, [el('i', { style: `background:${l.color}` }), l.label])));

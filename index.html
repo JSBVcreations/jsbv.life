@@ -441,6 +441,16 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .day-t td.pbar i { display: block; height: 6px; border-radius: 3px; background: var(--c); box-shadow: 0 0 6px var(--c); }
 .day-l { margin: 0; padding-left: 18px; font: 400 var(--s-0)/1.6 var(--f-data); color: var(--dim); }
 .day-l b { color: var(--ink); font-weight: 600; }
+.day-l a { color: inherit; text-decoration: none; } .day-l a:hover b, .day-l a:focus-visible b { color: var(--step); text-decoration: underline; }
+.hm-pop { position: fixed; z-index: 71; max-width: min(560px, calc(100vw - 12px)); background: rgba(7,6,15,0.97); border: 1px solid var(--edge-hi); padding: 8px 10px 10px; font: 400 var(--s-0) var(--f-data); color: var(--ink); }
+.hm-pop > b { display: block; margin-bottom: 6px; color: var(--dim); font-weight: 600; }
+.hm-pop-row { display: flex; gap: 8px; overflow-x: auto; }
+.hm-pop-row a { flex: 0 0 76px; display: grid; gap: 3px; color: var(--ink); text-decoration: none; }
+.hm-pop-row img, .hm-pop-row .ph { width: 76px; height: 112px; object-fit: cover; border-radius: 3px; background: rgba(220,216,255,.06); }
+.hm-pop-row .ph { display: grid; place-items: center; padding: 4px; text-align: center; font-size: 10px; overflow: hidden; }
+.hm-pop-row small { font-size: 10px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.hm-pop-row a:hover img, .hm-pop-row a:focus-visible img { outline: 2px solid var(--hot); }
+.hm-pop-row a:hover small { color: var(--step); }
 .r-tab td, .r-tab th { white-space: nowrap; }
 @media (max-width: 640px) {
   .hm { grid-template-columns: 86px repeat(var(--n), minmax(0, 1fr)) 40px; gap: 2px; }

@@ -215,6 +215,12 @@ function renderMovies() {
 }
 
 export const available = !!WT;   // no watch-titles.json: #movies falls back to Home
-export function render(sub) { wTab = W_TABS.some(([k]) => k === sub) ? sub : 'wall'; renderMovies(); }
+/** #movies/<tab>, or #movies/<IMDb id or title> to open that title's report card over the wall (the home page's covers link here). */
+export function render(sub) {
+  const tab = W_TABS.some(([k]) => k === sub), want = !tab && sub ? decodeURIComponent(sub) : null;
+  wTab = tab ? sub : 'wall'; renderMovies();
+  const t = want && WT.titles.find((x) => x.id === want || x.t === want);
+  if (t && !$('#rc').open) openCard(t);
+}
 export const subTitle = () => (wTab !== 'wall' ? (W_TABS.find(([k]) => k === wTab) || [, ''])[1] + ' · ' : '');
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!$('#v-watched').hidden && wTab === 'map') drawMap(); }, 120); });
