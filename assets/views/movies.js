@@ -66,7 +66,7 @@ function openCard(t) {
         const sec = el('section', { className: 'rc-sec' }, [el('h4', { text: g.name })]); sec.style.setProperty('--qc', qcol(g.quad));
         for (const it of g.rows) { const bar = el('span', { className: 'bar' }); bar.style.setProperty('--w', it.v * 10 + '%');
           sec.append(el('div', { className: 'rc-row' }, [el('span', { className: 'nm', text: it.name }), bar, el('span', { className: 'v', text: String(it.v) }),
-            el('span', { className: 'band', text: it.desc || '' }), ...(r.notes && r.notes[it.k] ? [el('span', { className: 'cmt', text: r.notes[it.k] })] : [])])); }
+            el('span', { className: 'band', text: it.desc || '', title: it.desc || '' }), ...(r.notes && r.notes[it.k] ? [el('span', { className: 'cmt', text: r.notes[it.k] })] : [])])); }
         kids.push(sec);
       }
     } else for (const Q of WS.quads) {
@@ -74,7 +74,7 @@ function openCard(t) {
       const sec = el('section', { className: 'rc-sec' }, [el('h4', { text: Q })]); sec.style.setProperty('--qc', qcol(Q));
       for (const c of cs) { const v = r.s[c.k], bar = el('span', { className: 'bar' }); bar.style.setProperty('--w', v * 10 + '%');
         const row = el('div', { className: 'rc-row' }, [el('span', { className: 'nm', text: c.name }), bar, el('span', { className: 'v', text: String(v) }),
-          el('span', { className: 'band', text: c.bands[Math.min(4, Math.floor((v - 1) / 2))] }), ...(r.notes && r.notes[c.k] ? [el('span', { className: 'cmt', text: r.notes[c.k] })] : [])]);
+          el('span', { className: 'band', text: c.bands[Math.min(4, Math.floor((v - 1) / 2))], title: c.bands[Math.min(4, Math.floor((v - 1) / 2))] }), ...(r.notes && r.notes[c.k] ? [el('span', { className: 'cmt', text: r.notes[c.k] })] : [])]);
         sec.append(row); }
       kids.push(sec);
     }
@@ -85,6 +85,12 @@ function openCard(t) {
     if (r.guys) { const sec = el('section', { className: 'rc-sec rc-extra' }, [el('h4', { text: 'Hey! I know that guy!' })]); sec.style.setProperty('--qc', '#3ff0ff');
       for (const g of r.guys) sec.append(el('p', {}, [el('b', { text: g.name }), g.note ? ' · ' + g.note : ''])); kids.push(sec); }
   }
+  // Dec 1 2026: the score sections sit in a grid that reflows to the window (a whole card fits without scrolling on a desktop),
+  // and the four quadrant scores move up beside the title
+  const secs = kids.filter((k) => k.classList.contains('rc-sec')), q = kids.find((k) => k.classList.contains('rc-q'));
+  if (q) kids[0].append(q);
+  kids.splice(0, kids.length, ...kids.filter((k) => k !== q && !secs.includes(k)));
+  if (secs.length) kids.push(el('div', { className: 'rc-grid' }, secs));
   const acts = [el('button', { type: 'button', text: 'Close', onclick: () => dlg.close() })];
   if (t.id) acts.unshift(el('a', { className: 'imdb', href: `https://www.imdb.com/title/${t.id}/`, target: '_blank', rel: 'noopener', text: 'Open on IMDb ↗' }));
   kids.push(el('div', { className: 'rc-acts' }, acts));
