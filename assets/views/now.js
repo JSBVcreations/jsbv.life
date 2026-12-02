@@ -1,6 +1,6 @@
 /* Now (#now, the home page): a momentum heatmap of every live tracker, nested under Fitness · Health · Media.
    Each cell is that day (or week, or month) against the same tracker's 365 days before the window: the colour is the
-   mid-rank percentile (stats.js), so bright = above the usual, dark = below. Resting and walking heart rate count low as bright.
+   mid-rank percentile (stats.js), so bright = above the usual, dark = below. A row can be several metrics added together (Movies & TV).
    Scales: day (every number that day) · week (7 days) · month (its days) · quarter (13 weeks) · year (12 months).
    Hash: #now/<scale>/<YYYY-MM-DD> (the anchor day). With no hash it opens the current month once it has 7 days of data,
    otherwise the last intact Sunday–Saturday week. */
@@ -8,12 +8,25 @@ import { $, el, iso, MON, MONTHS, DOW_LONG, dateLabel, num, loadJSON, dayIndex, 
 import { percentile, median, clockLabel } from '../stats.js';
 import { DS, LIFE, CLOCK, asLine, metricOf, today, eTipAt, eTipOff, needDays } from './state.js';
 
-// [umbrella, label, colour, [[dataset, metric, lowIsGood], ...]]: a row shows while its dataset has data in or near the window
+// [umbrella, label, colour, [[dataset, metric, lowIsGood, opts], ...]]: a row shows while its dataset has data in or near the window.
+// opts: name (row label), unit, sum (add these metrics of the same dataset day by day), covers (hover shows the posters watched)
+// Dec 1 2026: exercise minutes, heart rate, flights, texts and screen time are off; movies + TV are one row.
 const UMB = [
-  ['fitness', 'Fitness', '#3ff0ff', [['move', 'steps'], ['move', 'miles'], ['move', 'flights'], ['move', 'elev'], ['exercise', 'minutes'], ['lifting', 'sessions'], ['lifting', 'volume'], ['trail', 'log_miles']]],
-  ['health', 'Health', '#ff4d6d', [['body', 'sleep_h'], ['body', 'hrv'], ['body', 'resting_hr', 1], ['body', 'walking_hr', 1], ['breath', 'sessions'], ['breath', 'avg_hold'], ['water', 'liters']]],
-  ['media', 'Media', '#ff3fb4', [['music', 'minutes'], ['watch', 'minutes'], ['watch', 'movies'], ['watch', 'episodes'], ['calls', 'minutes'], ['phone', 'texts'], ['photos', 'items'], ['writing', 'words'], ['fortnite', 'wins']]],
+  ['fitness', 'Fitness', '#3ff0ff', [['move', 'steps'], ['move', 'miles'], ['move', 'elev'], ['lifting', 'sessions'], ['lifting', 'volume'], ['trail', 'log_miles']]],
+  ['health', 'Health', '#ff4d6d', [['body', 'sleep_h'], ['breath', 'rounds', 0, { name: 'Wim Hof' }], ['breath', 'avg_hold'], ['water', 'liters']]],
+  ['media', 'Media', '#ff3fb4', [['music', 'minutes'], ['watch', 'movies', 0, { name: 'Movies & TV', unit: 'watched', sum: ['movies', 'episodes'], covers: true }], ['calls', 'minutes'],
+    ['photos', 'items', 0, { name: 'Photography' }], ['writing', 'words', 0, { name: 'Writing' }], ['fortnite', 'wins']]],
 ];
+/** A row's line: one metric, or several of the same dataset added day by day (a day with none of them stays empty). */
+function lineFor(d, m, o) {
+  const L = asLine(d, m); if (!o || !o.sum) return L;
+  const Ls = o.sum.map((k) => asLine(d, k)).filter(Boolean);
+  const v = Array.from(L.v, (_, i) => { let s = null; for (const x of Ls) if (x.v[i] != null) s = (s || 0) + x.v[i]; return s; });
+  return { ...L, v, unit: o.unit || L.unit, name: o.name || L.name, agg: 'sum' };
+}
+// The day page drops the same rows and uses the same names.
+const DAY_HIDE = new Set(['exercise:minutes', 'move:flights', 'body:resting_hr', 'body:walking_hr', 'body:hrv', 'body:hr_low', 'body:hr_high', 'phone:texts', 'phone:texts_out', 'watch:minutes', 'breath:sessions']);
+const DAY_NAME = { 'breath:rounds': 'Wim Hof rounds', 'writing:words': 'Writing', 'photos:items': 'Photography' };
 const CLUSTER = { move: 'fitness', exercise: 'fitness', lifting: 'fitness', trail: 'fitness', body: 'health', breath: 'health', water: 'health', astro: 'sky', moon: 'sky' };
 const UMB_C = { fitness: '#3ff0ff', health: '#ff4d6d', media: '#ff3fb4', sky: '#c7a6ff' };
 const SCALES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']];
@@ -83,7 +96,7 @@ function rowsFor(W) {
   const out = [];
   for (const [uid, uname, color, ms] of UMB) {
     const rows = ms.filter(([d, m]) => DS[d] && DS[d].grain === 'day' && metricOf(d, m) && DS[d].end >= W.a && DS[d].from <= Math.min(W.b, today))
-      .map(([d, m, low]) => ({ d, m, low: !!low, L: asLine(d, m), ds: DS[d] }));
+      .map(([d, m, low, o]) => ({ d, m, low: !!low, L: lineFor(d, m, o), ds: DS[d], name: (o && o.name) || metricOf(d, m).name, covers: !!(o && o.covers) }));
     if (rows.length) out.push({ uid, uname, color, rows });
   }
   return out;
@@ -117,9 +130,9 @@ function heatmap(view, W) {
       const w = val(r.L, W.a, W.a + wLen - 1), pw = val(r.L, W.a - wLen, W.a - 1), wp = w && !w.thin ? score(w.v, poolFor(r.L, key, W.a, wLen), r.low) : null;
       if (wp != null) winScores.push(wp);
       const d = w && pw && pw.v && !r.L.clock ? ((w.v - pw.v) / Math.abs(pw.v)) * 100 : null, good = d == null || Math.abs(d) < 0.5 ? null : r.low ? d < 0 : d > 0;
-      const m = metricOf(r.d, r.m), stale = r.ds.end < Math.min(W.b, end);
-      body.push(el('div', { className: 'hm-lab' + (stale ? ' stale' : ''), title: `${r.ds.name} · ${m.name}${r.low ? ' (lower reads bright)' : ''}${stale ? ` · data through ${dateLabel(r.ds.end)}` : ''}` },
-        [el('span', { text: m.name }), r.low ? el('i', { text: '↓', 'aria-label': 'lower reads bright' }) : null]),
+      const stale = r.ds.end < Math.min(W.b, end);
+      body.push(el('div', { className: 'hm-lab' + (stale ? ' stale' : ''), title: `${r.ds.name} · ${r.name}${r.low ? ' (lower reads bright)' : ''}${stale ? ` · data through ${dateLabel(r.ds.end)}` : ''}` },
+        [el('span', { text: r.name }), r.low ? el('i', { text: '↓', 'aria-label': 'lower reads bright' }) : null]),
       ...cells,
       el('div', { className: 'hm-v', title: wp != null ? `${Math.round(wp)}th percentile of ${wLen}-day stretches in the year before` : '' }, [fmtV(r.L, w && w.v), el('small', { text: unitOf(r.L, true) })]),
       el('div', { className: 'hm-d' + (good == null ? '' : good ? ' up' : ' dn'), text: d == null ? '—' : Math.abs(d) < 0.5 ? '0%' : `${d > 0 ? '▲' : '▼'}${Math.abs(d).toFixed(0)}%` }));
@@ -132,17 +145,50 @@ function heatmap(view, W) {
     e._t = { c, all: s, n: xs.length }; return e; }),
   el('div', { className: 'hm-v', text: winScores.length ? Math.round(avg(winScores)) : '—' }), el('div', { className: 'hm-d', text: '' })];
   grid.append(...overall, ...body);
-  // tooltip + zoom
-  grid.addEventListener('mousemove', (ev) => { const t = ev.target.closest('.hm-c')?._t; if (!t) { eTipOff(); return; }
+  // tooltip + zoom; the Movies & TV row opens a poster strip instead, which the pointer can move into and click
+  grid.addEventListener('mousemove', (ev) => { const cell = ev.target.closest('.hm-c'), t = cell?._t; if (!t) { eTipOff(); return; }
     const when = t.c.a === t.c.b ? dateLabel(t.c.a) : `${dateLabel(t.c.a)} – ${dateLabel(t.c.b)}`;
     if ('all' in t) { eTipAt(ev, `<b>${when}</b><div><span>Momentum</span><span>${t.all == null ? '—' : Math.round(t.all)} / 100</span></div><div><span>Trackers</span><span>${t.n}</span></div>`); return; }
-    const m = metricOf(t.r.d, t.r.m), x = t.x;
-    eTipAt(ev, `<b>${when}</b><div><span>${m.name}</span><span>${x ? fmtV(t.r.L, x.v) + ' ' + unitOf(t.r.L, t.c.a !== t.c.b) : 'no data'}</span></div>` +
+    if (t.r.covers && coversPop(cell, t, when)) { eTipOff(); return; }
+    const x = t.x;
+    eTipAt(ev, `<b>${when}</b><div><span>${t.r.name}</span><span>${x ? fmtV(t.r.L, x.v) + ' ' + unitOf(t.r.L, t.c.a !== t.c.b) : 'no data'}</span></div>` +
       (x && t.c.a !== t.c.b ? `<div><span>Days with data</span><span>${x.cnt} of ${x.cov}</span></div>` : '') +
       `<div><span>Percentile vs the year before</span><span>${t.s == null ? '—' : Math.round(t.r.low ? 100 - t.s : t.s)}</span></div>`); });
-  grid.addEventListener('mouseleave', eTipOff);
-  grid.addEventListener('click', (ev) => { const t = ev.target.closest('.hm-c')?._t; if (t && t.c.a <= today) { eTipOff(); go(...t.c.zoom); } });
+  grid.addEventListener('mouseleave', () => { eTipOff(); popLater(); });
+  grid.addEventListener('mouseover', (ev) => { if (!ev.target.closest('.hm-c')?._t?.r?.covers) popLater(); });
+  grid.addEventListener('click', (ev) => { const t = ev.target.closest('.hm-c')?._t; if (t && t.c.a <= today) { eTipOff(); popOff(); go(...t.c.zoom); } });
   return grid;
+}
+
+// ---------------------------------------------------------------- Movies & TV covers
+let WT = null, POP = null, popT = 0;
+const popOff = () => { clearTimeout(popT); if (POP) { POP.remove(); POP = null; } };
+const popLater = () => { clearTimeout(popT); popT = setTimeout(popOff, 220); };
+const review = (t) => '#movies/' + encodeURIComponent(t.id || t.t);   // movies.js opens that title's report card
+const poster = (t) => t.poster && t.poster.replace('/t/p/original/', '/t/p/w185/');
+/** Days a title was on screen: build_watch_log.py writes 'days' as offsets from 'first' (one sitting: none). */
+const sittings = (t) => { const f = dayIndex(t.first); return t.days ? t.days.map((k) => f + k) : [f]; };
+/** Titles watched between days a and b, most recent first. */
+const titlesIn = (a, b) => (WT ? WT.titles.map((t) => [t, sittings(t).filter((i) => i >= a && i <= b)]).filter(([, h]) => h.length)
+  .sort((x, y) => y[1][y[1].length - 1] - x[1][x[1].length - 1]).map(([t]) => t) : []);
+function coversPop(cell, t, when) {
+  if (!t.x || !t.x.v) return false;
+  const T = titlesIn(t.c.a, t.c.b); if (!T.length) return false;
+  clearTimeout(popT);
+  if (POP && POP._cell === cell) return true;
+  popOff();
+  POP = el('div', { className: 'hm-pop', role: 'dialog', 'aria-label': `Watched ${when}` }, [
+    el('b', { text: `${when} · ${T.length} title${T.length === 1 ? '' : 's'}` }),
+    el('div', { className: 'hm-pop-row' }, T.slice(0, 24).map((x) => el('a', { href: review(x), title: `${x.t}${x.year ? ` (${x.year})` : ''}: open my review`, onclick: popOff }, [
+      poster(x) ? el('img', { src: poster(x), alt: x.t, loading: 'lazy', referrerPolicy: 'no-referrer', onerror: (e) => e.target.replaceWith(el('span', { className: 'ph', text: x.t })) }) : el('span', { className: 'ph', text: x.t }),
+      el('small', { text: x.t })])))]);
+  POP._cell = cell;
+  POP.addEventListener('mouseenter', () => clearTimeout(popT)); POP.addEventListener('mouseleave', popLater);
+  document.body.append(POP);
+  const r = cell.getBoundingClientRect(), p = POP.getBoundingClientRect();
+  POP.style.left = Math.max(6, Math.min(innerWidth - p.width - 6, r.left + r.width / 2 - p.width / 2)) + 'px';
+  POP.style.top = (r.bottom + 6 + p.height > innerHeight ? Math.max(6, r.top - p.height - 6) : r.bottom + 6) + 'px';
+  return true;
 }
 
 // ---------------------------------------------------------------- one day
@@ -156,9 +202,9 @@ async function dayView(d) {
   for (const ds of Object.values(DS)) {
     if (ds.grain !== 'day' || (ds.site && ds.site.group) || d < ds.offset || d > ds.offset + ds.n - 1) continue;
     const u = CLUSTER[ds.id] || 'media', rows = [];
-    for (const m of ds.metrics) { const L = asLine(ds.id, m.id), v = L.v[d - L.off]; if (v == null) continue;
+    for (const m of ds.metrics) { if (DAY_HIDE.has(ds.id + ':' + m.id)) continue; const L = asLine(ds.id, m.id), v = L.v[d - L.off]; if (v == null) continue;
       const P = poolFor(L, ds.id + ':' + m.id, d, 1), lowGood = ds.id === 'body' && /_hr$|hr_low|hr_high/.test(m.id);
-      rows.push({ name: m.name, L, v, usual: P && median(P), s: u === 'sky' ? null : score(v, P, false), lowGood }); }
+      rows.push({ name: DAY_NAME[ds.id + ':' + m.id] || m.name, L, v, usual: P && median(P), s: u === 'sky' ? null : score(v, P, false), lowGood }); }
     if (rows.length) (groups[u] ||= []).push({ ds, rows });
   }
   const [acts, ses, wt] = await extras();
@@ -176,7 +222,8 @@ async function dayView(d) {
   if (ses && ses.v && ses.v.date) { const V = ses.v, ks = V.date.map((x, i) => x === s ? i : -1).filter((i) => i >= 0);
     if (ks.length) extra.media.push(el('h3', { text: 'Writing sessions' }), el('ul', { className: 'day-l' }, ks.map((i) => el('li', {}, [el('b', { text: V.project_id[i] === 'daily-notes' ? 'Daily notes' : String(V.project_id[i]).replace(/-/g, ' ') }),
       ` ${num(V.words[i])} words${V.start[i] ? ` · ${V.start[i]}–${V.finish[i] || ''}` : ''}${V.music[i] ? ` · ${V.music[i]}` : ''}`])))); }
-  if (wt && wt.titles) { const T = wt.titles.filter((t) => t.first === s || t.last === s || (t.first < s && t.last > s && t.type === 'tv'));
+  if (wt && wt.titles) { const T = wt.titles.filter((t) => sittings(t).includes(d));
+    if (T.length) extra.media.push(el('h3', { text: 'On screen' }), el('ul', { className: 'day-l' }, T.map((t) => el('li', {}, [el('a', { href: review(t), title: 'Open my review' }, [el('b', { text: t.t })]), ` ${t.type === 'tv' ? 'TV' : 'movie'}${t.first === s ? ' · first sitting' : t.last === s ? ' · last sitting' : ''}`])))); }
     if (T.length) extra.media.push(el('h3', { text: 'On screen' }), el('ul', { className: 'day-l' }, T.map((t) => el('li', {}, [el('b', { text: t.t }), ` ${t.type === 'tv' ? 'TV' : 'movie'}${t.first === s ? ' · first sitting' : t.last === s ? ' · last sitting' : ' · between sittings'}`])))); }
   for (const u of ['fitness', 'health', 'media', 'sky']) if (groups[u] || extra[u].length) out.push(panel(u, titles[u], [groups[u] ? table(groups[u]) : null, ...extra[u]]));
   const life = LIFE.filter((l) => d >= l.a && d <= l.b);
@@ -196,6 +243,7 @@ export async function render() {
   const def = defaultView(), latest = el('button', { type: 'button', className: 'btn', text: 'Latest', onclick: () => { location.hash = '#now'; } });
   const up = view.scale === 'day' ? el('button', { type: 'button', className: 'btn', text: 'Week ▴', onclick: () => go('week', view.at) }) : null;
   $('#now-ctl').replaceChildren(scaleSeg, el('div', { className: 'now-nav' }, [prevB, el('h2', { className: 'now-when', text: view.scale === 'day' ? `${DOW_LONG[(view.at + 4) % 7]}, ${dateLabel(view.at)}` : W.label }), nextB, up, def.scale === view.scale && windowOf(def.scale, def.at).a === W.a ? null : latest]));
+  WT = (await extras())[2];
   if (view.scale === 'day') { host.replaceChildren(...(await dayView(view.at)).filter(Boolean)); return; }
   host.replaceChildren(el('section', { className: 'box hm-box' }, [heatmap(view, W),
     el('div', { className: 'hm-key' }, [el('span', { className: 'ramp' }), el('span', { text: 'below the year before · above' }), el('span', {}, [el('i', { className: 'k zero' }), 'zero']), el('span', {}, [el('i', { className: 'k none' }), 'no data']),

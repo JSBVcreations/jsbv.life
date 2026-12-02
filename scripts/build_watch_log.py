@@ -118,13 +118,17 @@ print(f"watch  {start} → {end}  minutes={round(sum(tot)):,} movies={sum(mov)} 
 # ---------------------------------------------------------------- the titles themselves (poster wall)
 def num(x): return x if isinstance(x, float) else None
 if filled: print(f"watch  {filled} log rows had blank minutes (title not on the Titles sheet yet); filled from the OMDb runtime")
+def days_of(a):
+    """Every day with a sitting, as day offsets from 'first' (the home page's Movies & TV hover shows what was on that day)."""
+    d0 = min(a['dates']); ds = sorted({(d - d0).days for d in a['dates']})
+    return {'days': ds} if len(ds) > 1 else {}
 titles = []
 for r in S['Titles']:
     t = r.get('Title')
     if not isinstance(t, str) or t.strip() not in agg: continue          # only what was actually watched
     a = agg[t.strip()]; poster = r.get('Poster URL'); imdb = r.get('IMDb ID'); y = num(r.get('Year')); rt = num(r.get('Runtime (min)'))
     row = {'t': t.strip(), 'type': 'tv' if 'TV' in str(r.get('Type') or '') else 'movie',
-           'min': round(a['min'], 1), 'n': a['n'], 'sit': a['sit'], 'first': min(a['dates']).isoformat(), 'last': max(a['dates']).isoformat()}
+           'min': round(a['min'], 1), 'n': a['n'], 'sit': a['sit'], 'first': min(a['dates']).isoformat(), 'last': max(a['dates']).isoformat(), **days_of(a)}
     if y: row['year'] = int(y)
     if rt: row['rt'] = round(rt)
     if isinstance(r.get('Genre'), str): row['genre'] = [g.strip() for g in r['Genre'].split(',') if g.strip()]
@@ -147,7 +151,7 @@ for t, a in agg.items():
     o = OMDB.get(t)
     if t in ON_SHEET or not o or not a['dates']: continue
     row = {'t': t, 'type': 'tv' if o.get('type') == 'series' else 'movie',
-           'min': round(a['min'], 1), 'n': a['n'], 'sit': a['sit'], 'first': min(a['dates']).isoformat(), 'last': max(a['dates']).isoformat()}
+           'min': round(a['min'], 1), 'n': a['n'], 'sit': a['sit'], 'first': min(a['dates']).isoformat(), 'last': max(a['dates']).isoformat(), **days_of(a)}
     y = re.match(r'(\d{4})', o.get('omdb_year') or '')
     if y: row['year'] = int(y.group(1))
     if o.get('runtime'): row['rt'] = o['runtime']
