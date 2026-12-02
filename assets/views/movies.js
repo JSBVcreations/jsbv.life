@@ -78,26 +78,46 @@ function openCard(t) {
         sec.append(row); }
       kids.push(sec);
     }
-    if (r.prop != null) { const sec = el('section', { className: 'rc-sec rc-extra' }, [el('h4', { text: `Propaganda meter · ${r.prop}/10` })]); sec.style.setProperty('--qc', '#ffb347'); if (r.prop_by) sec.append(el('p', { text: r.prop_by })); kids.push(sec); }
+    if (r.prop != null) { const bar = el('span', { className: 'bar' }); bar.style.setProperty('--w', r.prop * 10 + '%');   // a scored row like the rest, so it is a full tile on the card
+      const sec = el('section', { className: 'rc-sec' }, [el('h4', { text: 'Propaganda' }), el('div', { className: 'rc-row' }, [el('span', { className: 'nm', text: 'Propaganda meter' }), bar, el('span', { className: 'v', text: String(r.prop) }), el('span', { className: 'band', text: r.prop_by ? 'Selling: ' + r.prop_by : 'Not selling anything.' })])]); sec.style.setProperty('--qc', '#ffb347'); kids.push(sec); }
     if (r.custom) { const sec = el('section', { className: 'rc-sec' }, [el('h4', { text: 'Custom scales' })]); sec.style.setProperty('--qc', '#ffb347');
       for (const c of r.custom) { const bar = el('span', { className: 'bar' }); bar.style.setProperty('--w', (c.v || 0) * 10 + '%'); sec.append(el('div', { className: 'rc-row' }, [el('span', { className: 'nm', text: c.name }), bar, el('span', { className: 'v', text: c.v == null ? '–' : String(c.v) }), ...(c.note ? [el('span', { className: 'cmt', text: c.note })] : [])])); }
       kids.push(sec); }
     if (r.guys) { const sec = el('section', { className: 'rc-sec rc-extra' }, [el('h4', { text: 'Hey! I know that guy!' })]); sec.style.setProperty('--qc', '#3ff0ff');
       for (const g of r.guys) sec.append(el('p', {}, [el('b', { text: g.name }), g.note ? ' · ' + g.note : ''])); kids.push(sec); }
   }
-  // Dec 1 2026: the score sections sit in a grid that reflows to the window (a whole card fits without scrolling on a desktop),
-  // and the four quadrant scores move up beside the title
+  // Dec 1 2026: every score is its own tile (group name on top, in the group's colour), and the tiles tile the card:
+  // rcCols picks the column count that fills the window best, and the last row's tiles widen so there is no gap.
   const secs = kids.filter((k) => k.classList.contains('rc-sec')), q = kids.find((k) => k.classList.contains('rc-q'));
   if (q) kids[0].append(q);
   kids.splice(0, kids.length, ...kids.filter((k) => k !== q && !secs.includes(k)));
-  if (secs.length) kids.push(el('div', { className: 'rc-grid' }, secs));
+  const tiles = secs.flatMap((sec) => { const g = sec.querySelector('h4').textContent, qc = sec.style.getPropertyValue('--qc'), rows = [...sec.querySelectorAll('.rc-row')];
+    const mk = (kids2, extra) => { const t = el('div', { className: 'rc-tile' + (extra ? ' extra' : '') }, [el('small', { className: 'grp', text: g }), ...kids2]); t.style.setProperty('--qc', qc); return t; };
+    return rows.length ? rows.map((r) => mk([...r.children])) : [mk([...sec.children].filter((c) => c.tagName !== 'H4'), true)]; });
+  if (tiles.length) kids.push(el('div', { className: 'rc-grid' }, tiles));
   const acts = [el('button', { type: 'button', text: 'Close', onclick: () => dlg.close() })];
   if (t.id) acts.unshift(el('a', { className: 'imdb', href: `https://www.imdb.com/title/${t.id}/`, target: '_blank', rel: 'noopener', text: 'Open on IMDb ↗' }));
   kids.push(el('div', { className: 'rc-acts' }, acts));
   $('#rc-in').replaceChildren(...kids);
   dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); };
-  dlg.showModal(); dlg.scrollTop = 0;
+  dlg.showModal(); dlg.scrollTop = 0; rcCols();
 }
+/** Lay the tiles out to fill the space under the title: try 1–8 columns, keep the ones whose tiles are at least ~190×92 px,
+    and take the one whose tiles come closest to 2.4:1. The last row's tiles span wider so the grid has no hole. */
+function rcCols() {
+  const g = $('#rc .rc-grid'); if (!g) return;
+  const T = [...g.children], N = T.length; if (!N) return;
+  const W = g.clientWidth, H = g.clientHeight, fixed = H > 150 && matchMedia('(min-width: 761px) and (min-height: 520px)').matches;
+  let best = null;
+  for (let c = 1; c <= Math.min(8, N); c++) { const r = Math.ceil(N / c), w = (W - 10 * (c - 1)) / c, h = fixed ? (H - 10 * (r - 1)) / r : 70;
+    const ok = w >= (fixed ? 190 : 150) && h >= 92, cost = Math.abs(Math.log(w / h / 2.4)) + (ok ? 0 : 10) + (r * c - N) * 0.05;
+    if (!best || cost < best.cost) best = { c, r, cost }; }
+  const { c, r } = best, m = N - c * (r - 1), gcd = (a, b) => (b ? gcd(b, a % b) : a), Lc = (c * m) / gcd(c, m);
+  g.style.gridTemplateColumns = `repeat(${Lc}, minmax(0, 1fr))`;
+  g.style.gridTemplateRows = fixed ? `repeat(${r}, minmax(0, 1fr))` : '';
+  T.forEach((t, i) => { t.style.gridColumn = `span ${i >= c * (r - 1) ? Lc / m : Lc / c}`; });
+}
+addEventListener('resize', () => { if ($('#rc')?.open) rcCols(); });
 function renderWatched() {
   if (!WT) return;
   const q = WV.find.trim().toLowerCase();
