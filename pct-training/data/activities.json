@@ -33,6 +33,6 @@
     {"date": "2026-11-30", "name": "Afternoon Hike", "miles": 2.35, "moving_min": 45.8, "gain_ft": 74, "pack_lb": null},
     {"date": "2026-11-30", "name": "Afternoon Hike", "miles": 1.26, "moving_min": 25.3, "gain_ft": 145, "pack_lb": null},
     {"date": "2026-12-01", "name": "20lbs; said hi to the neighbor [and forgot to pause]", "miles": 3.93, "moving_min": 70.1, "gain_ft": 332, "pack_lb": 20},
-    {"date": "2026-12-01", "name": "Afternoon Hike", "miles": 3.71, "moving_min": 67.8, "gain_ft": 318, "pack_lb": null}
+    {"date": "2026-12-01", "name": "20lb walk post gym set up", "miles": 3.71, "moving_min": 67.8, "gain_ft": 318, "pack_lb": 20}
   ]
 }
