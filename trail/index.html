@@ -268,6 +268,7 @@ footer { font-family: var(--f-ui); }
 
   <nav class="ptabs" data-default="log" aria-label="AT 2019 views" hidden id="trail-tabs">
     <a href="#log" data-tab="log" data-alias="trail trail-calendar trail-weeks trail-states trail-hours">Trail log</a>
+    <a href="#phases" data-tab="phases" data-alias="runs stints laps">Phases</a>
     <a href="#radio" data-tab="radio">Radio</a>
     <a href="#replay" data-tab="replay">Day replay</a>
     <a href="#map" data-tab="map">Soundtrack map</a>
@@ -337,6 +338,22 @@ footer { font-family: var(--f-ui); }
       <p class="note" id="log-note"></p>
     </div>
     
+  </section>
+
+  <section id="s-phases" data-tab="phases" aria-labelledby="h-ph" hidden>
+    <div class="sec-head">
+      <h2 id="h-ph" class="c-trail">Phases <small>each run of hiking days until a zero · neros split a run into laps</small></h2>
+      <div class="legend">
+        <span><i style="background:var(--trail)"></i>full day</span>
+        <span><i style="background:var(--climb)"></i>nero</span>
+        <span><i style="background:repeating-linear-gradient(45deg,var(--trail) 0 3px,transparent 3px 6px)"></i>slackpacked</span>
+        <span style="color:var(--sound)">Z = zero</span>
+        <span>width = miles</span>
+      </div>
+    </div>
+    <div class="readout" id="ph-stats"></div>
+    <div class="ph-ladder" id="ph-ladder"></div>
+    <div class="tbl" id="ph-table" style="overflow:auto"></div>
   </section>
 
   <section id="s-radio" data-tab="radio" aria-labelledby="h-radio" hidden>
@@ -619,7 +636,14 @@ import { $, el, svg, MON, DOW, C as C0, fmtInt as n0, fixed1 as n1, esc, tipAt a
   const LOGV = { 'trail-calendar': 'cal', 'trail-weeks': 'weeks', 'trail-states': 'states', 'trail-hours': 'hours' };
   async function openLog() { const v = LOGV[decodeURIComponent(location.hash.slice(1))];
     if (!logMod) { logMod = await import('./at.js'); await logMod.start(v); } else if (v) logMod.setView(v); }
-  addEventListener('tabchange', (e) => { const lg = e.detail.tab === 'log'; $('#s-strip').hidden = lg; if (lg) { openLog(); return; } drawStrip(); renderReplay(); renderRiver(); });
+  // Phases tab: runs between zeros, laps between neros (assets/phases.js), from the trail log
+  let phDone = false;
+  async function openPhases() { if (phDone) return; phDone = true;
+    const [mod, lg] = await Promise.all([import('../assets/phases.js'), loadJSON('../step-song/data/at2019-log.json', { optional: true })]);
+    if (!lg) { $('#ph-stats').textContent = 'The trail log (step-song/data/at2019-log.json) did not load.'; return; }
+    const P = mod.splitPhases(mod.atDays(lg)), S = mod.phaseStats(P);
+    mod.renderReadout($('#ph-stats'), P, S); mod.renderLadder($('#ph-ladder'), P); mod.renderTable($('#ph-table'), P); }
+  addEventListener('tabchange', (e) => { const lg = e.detail.tab === 'log', ph = e.detail.tab === 'phases'; $('#s-strip').hidden = lg || ph; if (ph) { openPhases(); return; } if (lg) { openLog(); return; } drawStrip(); renderReplay(); renderRiver(); });
   addEventListener('at:day', (e) => { const d = D.find((x) => x.date === e.detail.date); if (!d) return; curDay = d.i; SiteTabs.show('replay'); });
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawStrip(); renderReplay(); renderRiver(); }, 140); });
   SiteTabs.start(); if (st && SiteTabs.current === 'log') SiteTabs.show('radio');

@@ -165,6 +165,7 @@ footer { font-family: var(--f-ui); }
     <a href="#plan" data-tab="plan" data-alias="overview weeks log">Plan</a>
     <a href="#calendar" data-tab="calendar">Calendar</a>
     <a href="#low-tide" data-tab="low-tide" data-alias="race racing">Low tide</a>
+    <a href="#phases" data-tab="phases" data-alias="runs stints">Phases</a>
     <a href="#days" data-tab="days" data-alias="year">Days</a>
     <a href="#recovery" data-tab="recovery">Recovery</a>
     <a href="#pace" data-tab="pace" data-alias="at">Pace</a>
@@ -219,6 +220,21 @@ footer { font-family: var(--f-ui); }
       <div class="chart" id="c-weeks"></div>
       <div class="card" id="week-card" aria-live="polite"></div>
     </div>
+  </section>
+
+  <section id="phases" data-tab="phases" aria-labelledby="h-ph" hidden>
+    <div class="sec-head">
+      <h2 id="h-ph">Phases <small>each run of hiking days until a zero · zero = no Strava hike that day</small></h2>
+      <div class="legend">
+        <span><i style="background:rgba(182,255,92,0.45)"></i>no pack</span>
+        <span><i style="background:var(--climb)"></i>under load (brighter = heavier)</span>
+        <span style="color:var(--sound)">Z = zero</span>
+        <span>width = total miles (phone or Strava, whichever is more)</span>
+      </div>
+    </div>
+    <div class="readout" id="ph-stats"></div>
+    <div class="ph-ladder" id="ph-ladder"></div>
+    <div class="tbl" style="max-height:none" id="ph-table"></div>
   </section>
 
   <section id="days" data-tab="days" aria-labelledby="h-days" hidden>
@@ -315,6 +331,7 @@ footer { font-family: var(--f-ui); }
 <script src="../assets/site.js"></script>
 <script type="module">
 import { $, $$, el, svg, C, MON, DOW, fixed1 as n1, isoDate as iso, msOf, DAY, tipAt as showTip, tipOff as hideTip, loadJSON } from '../assets/core.js';
+import { splitPhases, phaseStats, renderReadout, renderLadder, renderTable, atDays } from '../assets/phases.js';
 (async function () {
   const day = (s) => new Date(msOf(s));
   const addDays = (d, n) => new Date(d.getTime() + n * DAY);
@@ -704,8 +721,29 @@ import { $, $$, el, svg, C, MON, DOW, fixed1 as n1, isoDate as iso, msOf, DAY, t
       : `The countdown starts ${md(addDays(startDay, -N))}, ${N} days before the start. The 2019 run-in came to ${n0(then[N - 1])} miles on the phone, about ${n1(then[N - 1] / N)} a day.`;
   }
 
+  // Phases: runs of days with a Strava hike, broken by zeros (days with none). Miles per day = max(phone, Strava), like the calendar.
+  let AT_PH;
+  async function renderPhases() {
+    if (AT_PH === undefined) { const lg = await loadJSON('../step-song/data/at2019-log.json', { optional: true }); AT_PH = lg ? phaseStats(splitPhases(atDays(lg))) : null; if (view !== 'phases') return; }
+    if (!A.length) return;
+    const by = {}; for (const a of A) (by[a.date] = by[a.date] || []).push(a);
+    const h0 = H ? day(H.start) : null, last = T.activities_through || A[A.length - 1].date, days = [];
+    for (let d = day(A[0].date); iso(d) <= last; d = addDays(d, 1)) {
+      const k = iso(d), xs = by[k] || [], mi = xs.reduce((t, x) => t + x.miles, 0);
+      const i = H ? Math.round((d - h0) / DAY) : -1, ph = H && i >= 0 && i < H.miles.length ? H.miles[i] : null;
+      const pk = xs.filter((x) => x.pack_lb != null).map((x) => x.pack_lb);
+      days.push({ date: k, kind: mi > 0 ? 'hike' : 'zero', miles: mi, loaded: xs.filter((x) => x.pack_lb > 0).reduce((t, x) => t + x.miles, 0),
+        pack: pk.length ? Math.max(...pk) : null, gain: xs.reduce((t, x) => t + x.gain_ft, 0), hours: xs.reduce((t, x) => t + x.moving_min, 0) / 60,
+        total: ph == null ? mi : Math.max(ph, mi) });
+    }
+    const P = splitPhases(days, { open: true }), S = phaseStats(P);
+    renderReadout($('#ph-stats'), P, S, { load: true, compare: AT_PH });
+    renderLadder($('#ph-ladder'), P, { load: true, total: true });
+    renderTable($('#ph-table'), P, { load: true });
+  }
+
   // only the open tab draws; switching tabs (assets/site.js 'tabchange') draws the new one at its real width
-  const DRAW = { plan: () => renderWeeks(), calendar: () => renderCal(), 'low-tide': () => renderRace(), days: () => { renderDays(); if (H) renderYear(); }, recovery: () => { if (H && H.recovery) renderRec(); }, pace: () => renderAt(), 'trail-weeks': () => renderTrail() };
+  const DRAW = { plan: () => renderWeeks(), calendar: () => renderCal(), phases: () => renderPhases(), 'low-tide': () => renderRace(), days: () => { renderDays(); if (H) renderYear(); }, recovery: () => { if (H && H.recovery) renderRec(); }, pace: () => renderAt(), 'trail-weeks': () => renderTrail() };
   function renderAll() { (DRAW[view] || DRAW.plan)(); }
   let view = 'plan';
   // tabs without data stay hidden: recovery needs the health export, the 2026 phone chart needs it too

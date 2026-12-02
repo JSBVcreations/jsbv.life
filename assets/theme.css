@@ -232,3 +232,38 @@ footer { font-family: var(--f-data); font-size: var(--s-0); color: var(--dim); o
   html { scroll-behavior: auto; }
   .tile:hover, .card:hover { transform: none; }
 }
+
+/* ---------------------------------------------------------------- phases (assets/phases.js: PCT//PREP and AT//2019 #phases) */
+.ph-ladder { display: grid; gap: 6px; font-family: var(--f-data); font-size: var(--s-0); }
+.ph-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 92px; gap: 10px; align-items: center; padding: 2px 4px; border-radius: 6px; }
+.ph-row:hover { background: rgba(220,216,255,0.05); }
+.ph-row.open .ph-lab b { color: var(--step); }
+.ph-lab { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; color: var(--ink); min-width: 0; }
+.ph-lab b { color: var(--trail); min-width: 1.6em; }
+.ph-lab small, .ph-num small { color: var(--dim); }
+.ph-bar { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ph-track { display: flex; gap: 1px; height: 16px; min-width: 4px; }
+.ph-track i { display: block; flex-basis: 0; min-width: 2px; background: var(--trail); opacity: 0.9; cursor: default; }
+.ph-track i:hover { outline: 1px solid var(--hot); }
+.ph-track i.nero { background: var(--climb); }
+.ph-track i.slack { background: repeating-linear-gradient(45deg, var(--trail) 0 3px, transparent 3px 6px); }
+.ph-track i.unk { background: var(--grid); }
+.ph-track.pk i { background: rgba(182,255,92,0.45); }
+.ph-track.pk i.load { background: color-mix(in srgb, var(--climb) calc(var(--a, 1) * 100%), transparent); }
+.ph-rest { color: var(--sound); letter-spacing: 0.1em; font-weight: 600; white-space: nowrap; }
+.ph-rest.skip { color: var(--dim); }
+.ph-rest.open { color: var(--step); }
+.ph-num { text-align: right; white-space: nowrap; color: var(--dim); display: grid; }
+.ph-num b { color: var(--ink); font-weight: 600; }
+.ph-table td small { color: var(--dim); }
+.ph-table th, .ph-table td { text-align: right; white-space: nowrap; }
+.ph-table th:nth-child(2), .ph-table td:nth-child(2), .ph-table th:last-child, .ph-table td:last-child { text-align: left; }
+.ph-table td.laps, .ph-table th.laps { white-space: normal; min-width: 22ch; text-align: left; }
+.ph-table tr.on td, .ph-table tr.open td { color: var(--ink); background: rgba(63,240,255,0.06); }
+@media (max-width: 560px) {
+  .ph-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ph-lab { grid-column: 1 / -1; }
+  .ph-bar { grid-column: 1; }
+}
+#ph-stats small { color: var(--dim); font-size: var(--s-0); font-weight: 400; }
+#ph-stats .c-trail { color: var(--trail); } #ph-stats .c-climb { color: var(--climb); } #ph-stats .c-step { color: var(--step); }
