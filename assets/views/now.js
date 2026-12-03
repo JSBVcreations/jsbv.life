@@ -4,7 +4,7 @@
    Scales: day (every number that day) · week (7 days) · month (its days) · quarter (13 weeks) · year (12 months).
    Hash: #now/<scale>/<YYYY-MM-DD> (the anchor day). With no hash it opens the current month once it has 7 days of data,
    otherwise the last intact Sunday–Saturday week. */
-import { $, el, iso, MON, MONTHS, DOW_LONG, dateLabel, num, loadJSON, dayIndex, weekStart } from '../core.js';
+import { $, el, svg, iso, MON, MONTHS, DOW_LONG, dateLabel, num, loadJSON, dayIndex, weekStart } from '../core.js';
 import { percentile, median, clockLabel } from '../stats.js';
 import { DS, LIFE, CLOCK, asLine, metricOf, today, eTipAt, eTipOff, needDays } from './state.js';
 
@@ -130,33 +130,33 @@ function heatmap(view, W) {
   // header
   grid.append(el('div', { className: 'hm-corner' }), ...W.cols.map((c, k) => el('button', { type: 'button', className: 'hm-head' + (c.sun ? ' sun' : '') + (c.a > today ? ' future' : ''), 'data-k': k,
     title: c.a === c.b ? dateLabel(c.a) : `${dateLabel(c.a)} – ${dateLabel(c.b)}`, onclick: () => go(...c.zoom) }, [c.sub ? el('small', { text: c.head }) : null, c.sub || c.head])),
-  el('div', { className: 'hm-sh v', text: 'a day' }), el('div', { className: 'hm-sh', text: 'vs prior' }));
+  el('div', { className: 'hm-sh v', text: 'a day' }), el('div', { className: 'hm-sh', text: 'total' }));
   const colScores = W.cols.map(() => []), winScores = [];
-  const body = [];
+  const body = [], waves = [];
   for (const g of groups) {
-    body.push(el('div', { className: 'hm-umb', style: `--c:${g.color}`, text: g.uname }));
+    const umb = el('div', { className: 'hm-umb', style: `--c:${g.color}` }, [el('span', { text: g.uname })]), gs = W.cols.map(() => []);
+    body.push(umb); waves.push([umb, g.uid, gs]);
     for (const r of g.rows) {
       const key = r.d + ':' + r.m, P = poolFor(r.L, key, W.a, len1);
       const xs = W.cols.map((c) => c.a > today ? null : val(r.L, c.a, c.b)), dec = decOf(xs.map((x) => x && x.v));
       const cells = W.cols.map((c, k) => {
         if (c.a > today) return el('div', { className: 'hm-c future' });
         const x = xs[k], s = x && score(x.v, P, r.low);
-        if (s != null && !x.thin) colScores[k].push(s);
+        if (s != null && !x.thin) { colScores[k].push(s); gs[k].push(s); }
         const cl = 'hm-c' + (!x ? ' none' : x.v === 0 && !r.low ? ' zero' : '') + (x && x.thin ? ' thin' : '');
         const cell = el('div', { className: cl, 'data-k': k, 'data-r': key, style: x && s != null && x.v !== 0 ? `background:${mix(g.color, s)};color:${inkOn(g.color, s)}` : '' },
           view.scale === 'week' && x ? [el('span', { text: fmtCell(r.L, x.v, dec) })] : []);
         cell._t = { c, x, s, r }; return cell;
       });
       // the row's own window: per-day value, its rank among same-length stretches, and the change on the window before
-      const w = val(r.L, W.a, W.a + wLen - 1), pw = val(r.L, W.a - wLen, W.a - 1), wp = w && !w.thin ? score(w.v, poolFor(r.L, key, W.a, wLen), r.low) : null;
+      const w = val(r.L, W.a, W.a + wLen - 1), wp = w && !w.thin ? score(w.v, poolFor(r.L, key, W.a, wLen), r.low) : null;
       if (wp != null) winScores.push(wp);
-      const d = w && pw && pw.v && !r.L.clock ? ((w.v - pw.v) / Math.abs(pw.v)) * 100 : null, good = d == null || Math.abs(d) < 0.5 ? null : r.low ? d < 0 : d > 0;
       const stale = r.ds.end < Math.min(W.b, end);
       body.push(el('div', { className: 'hm-lab' + (stale ? ' stale' : ''), title: `${r.ds.name} · ${r.name}${r.low ? ' (lower reads bright)' : ''}${stale ? ` · data through ${dateLabel(r.ds.end)}` : ''}` },
         [el('span', { text: r.name }), r.low ? el('i', { text: '↓', 'aria-label': 'lower reads bright' }) : null]),
       ...cells,
       el('div', { className: 'hm-v', title: wp != null ? `${Math.round(wp)}th percentile of ${wLen}-day stretches in the year before` : '' }, [fmtV(r.L, w && w.v), el('small', { text: unitOf(r.L, true) })]),
-      el('div', { className: 'hm-d' + (good == null ? '' : good ? ' up' : ' dn'), text: d == null ? '—' : Math.abs(d) < 0.5 ? '0%' : `${d > 0 ? '▲' : '▼'}${Math.abs(d).toFixed(0)}%` }));
+      totalCell(r, W.a, Math.min(W.b, today)));
     }
   }
   // the overall row: every tracker's score for that column, averaged
@@ -166,6 +166,8 @@ function heatmap(view, W) {
     e._t = { c, all: s, n: xs.length }; return e; }),
   el('div', { className: 'hm-v', text: winScores.length ? Math.round(avg(winScores)) : '—' }), el('div', { className: 'hm-d', text: '' })];
   grid.append(...overall, ...body);
+  const live = W.cols.filter((c) => c.a <= today).length;
+  for (const [umb, uid, gs] of waves) { const s = wave(uid, gs.map((xs) => avg(xs)), N, live); if (s) umb.append(s); }
   // tooltip + zoom; the Movies & TV row opens a poster strip instead, which the pointer can move into and click
   grid.addEventListener('mousemove', (ev) => { const cell = ev.target.closest('.hm-c'), t = cell?._t; if (!t) { eTipOff(); return; }
     const when = t.c.a === t.c.b ? dateLabel(t.c.a) : `${dateLabel(t.c.a)} – ${dateLabel(t.c.b)}`;
@@ -180,6 +182,65 @@ function heatmap(view, W) {
   grid.addEventListener('mouseover', (ev) => { if (!ev.target.closest('.hm-c')?._t?.r?.covers) popLater(); });
   grid.addEventListener('click', (ev) => { const t = ev.target.closest('.hm-c')?._t; if (t && t.c.a <= today) { eTipOff(); popOff(); go(...t.c.zoom); } });
   return grid;
+}
+
+// ---------------------------------------------------------------- window totals (right-hand column)
+const fmtT = (v) => Math.abs(v) >= 100 || Number.isInteger(v) ? Math.round(v).toLocaleString('en-US') : v.toFixed(1);
+const sumOf = (L, a, b) => { let s = 0, c = 0; if (!L) return null; for (let i = Math.max(a, L.off); i <= Math.min(b, L.off + L.n - 1); i++) { const x = L.v[i - L.off]; if (x != null) { s += x; c++; } } return c ? s : null; };
+/** The window's total for a row: its sum, plus a second figure where one belongs (miles with a pack, calls, movies vs episodes).
+    Mean metrics with no sensible sum: average hold becomes time held (rounds × average hold), sleep adds up hours. */
+function totalCell(r, a, b) {
+  const key = r.d + ':' + r.m; let big = null, small = '';
+  if (key === 'breath:avg_hold') {
+    const R = asLine('breath', 'rounds'), H = asLine('breath', 'avg_hold'); let t = 0, c = 0;
+    for (let i = a; i <= b; i++) { const x = R.v[i - R.off], y = H.v[i - H.off]; if (x != null && y != null && i >= R.off) { t += x * y; c++; } }
+    if (c) { big = fmtT(t / 60); small = 'min held'; }
+  } else if (r.d === 'watch' && r.L.agg === 'sum' && r.name === 'Movies & TV') {
+    const m = sumOf(asLine('watch', 'movies'), a, b), e = sumOf(asLine('watch', 'episodes'), a, b);
+    if (m != null || e != null) { big = fmtT((m || 0) + (e || 0)); small = `${fmtT(m || 0)} movies · ${fmtT(e || 0)} ep`; }
+  } else if (r.L.agg === 'sum' || key === 'body:sleep_h') {
+    const t = sumOf(r.L, a, b); if (t != null) { big = fmtT(t); small = r.L.unit; }
+    if (t != null && key === 'move:miles' && ACTS) { const ld = ACTS.activities.filter((x) => x.pack_lb > 0 && dayIndex(x.date) >= a && dayIndex(x.date) <= b).reduce((s, x) => s + x.miles, 0);
+      if (ld) small = `mi · ${fmtT(ld)} loaded`; }
+    if (t != null && key === 'calls:minutes') { const n = sumOf(asLine('calls', 'calls'), a, b); if (n) small = `${r.L.unit} · ${fmtT(n)} calls`; }
+  } else { const t = val(r.L, a, b); if (t) { big = fmtV(r.L, t.v); small = `${unitOf(r.L, false)} avg`.trim(); } }
+  return el('div', { className: 'hm-d', title: big == null ? '' : `${big} ${small}` }, big == null ? ['—'] : [big, el('small', { text: small })]);
+}
+
+// ---------------------------------------------------------------- section waveforms
+/* One small trace per section in its header row, over the day columns: height = the section's average score that column
+   (the same percentiles as the cells, so no log needed). Fitness draws a ridge line, Health a heartbeat, Media a voice-note
+   waveform. A blip of light runs along it on a loop (hidden under prefers-reduced-motion). Empty columns stay flat. */
+const WH = 14;   // drawing units; the svg is as tall as the header row
+const jit = (k, j) => { const x = Math.sin(k * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };   // fixed per column, so the trace doesn't jump between renders
+function wave(uid, S, N, live) {
+  // scaled to this window's own range so a quiet stretch still shows its shape (floor 25%, so the lowest column isn't flat)
+  const xs = S.slice(0, live).filter((v) => v != null); if (!xs.length) return null;
+  const lo = Math.min(...xs), hi = Math.max(...xs), f = (v) => v == null ? 0 : 0.25 + 0.75 * (hi > lo ? (v - lo) / (hi - lo) : 0.6);
+  // drawn in a 600-wide box (about one unit per pixel on a laptop), so beats and bars keep their size at every scale
+  const VW = 600, U = VW / N, end = live * U, p1 = (v) => v.toFixed(1);
+  let path = '', track = '', fill = '';
+  if (uid === 'fitness') {   // ridge: column scores as peaks, a small shoulder between each for a terrain edge
+    const P = [];
+    for (let k = 0; k < live; k++) { const h = f(S[k]), n = f(S[k + 1] ?? S[k]);
+      P.push([k * U + U * 0.1, h], [k * U + U * 0.5, h], [k * U + U * 0.8, (h + n) / 2 + (jit(k, 1) - 0.5) * 0.18]); }
+    const Q = P.map(([x, h]) => [x, WH - 1 - Math.max(0, Math.min(1, h)) * (WH - 3)]);
+    path = track = 'M' + Q.map(([x, y]) => `${p1(x)},${p1(y)}`).join(' L');
+    fill = path + ` L${p1(Q[Q.length - 1][0])},${WH} L${p1(Q[0][0])},${WH} Z`;
+  } else if (uid === 'health') {   // ECG: one beat per column centred in it, the QRS spike sized by the score
+    const b = WH * 0.62; track = `M0,${b}`;
+    for (let k = 0; k < live; k++) { const c = k * U + U / 2, a = S[k] == null ? 0 : 1.5 + f(S[k]) * (b - 1.5);
+      track += a ? ` L${p1(c - 4.5)},${b} Q${p1(c - 3.7)},${b - 1.4} ${p1(c - 2.9)},${b} L${p1(c - 1.6)},${b} L${p1(c - 1)},${b + 1.2} L${p1(c - 0.3)},${p1(b - a)} L${p1(c + 0.4)},${p1(b + a * 0.35 + 1)} L${p1(c + 1)},${b} Q${p1(c + 2.6)},${b - 1.8} ${p1(c + 4.2)},${b} L${p1(k * U + U)},${b}` : ` L${p1(k * U + U)},${b}`; }
+    path = track;
+  } else {   // voice note: thin bars every ~4 units, mirrored round the centre, envelope = the score with a little fixed jitter
+    const c = WH / 2, nb = Math.max(1, Math.round(U / (innerWidth <= 640 ? 11 : 4)));   // phones squeeze 600 units into ~180 px track = `M0,${c} L${p1(end)},${c}`;
+    for (let k = 0; k < live; k++) for (let j = 0; j < nb; j++) { const x = k * U + (j + 0.5) * (U / nb), h = S[k] == null ? 0.4 : 0.6 + f(S[k]) * (c - 1) * (0.55 + 0.45 * jit(k, j));
+      path += `M${p1(x)},${p1(c - h)} L${p1(x)},${p1(c + h)} `; }
+  }
+  return svg('svg', { class: `hm-wave ${uid}`, viewBox: `0 0 ${VW} ${WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
+    fill ? svg('path', { class: 'fl', d: fill }) : null,
+    svg('path', { class: 'tr', d: path, 'vector-effect': 'non-scaling-stroke' }),
+    svg('path', { class: 'blip', d: track, pathLength: 100 })]);
 }
 
 // ---------------------------------------------------------------- Movies & TV covers
