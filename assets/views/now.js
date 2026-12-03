@@ -169,9 +169,10 @@ function heatmap(view, W) {
     const e = el('div', { className: 'hm-c all' + (c.a > today ? ' future' : s == null ? ' none' : ''), 'data-k': k, style: s == null ? '' : `background:${mix('#dcd8ff', s)};color:${inkOn('#dcd8ff', s)}` }, view.scale === 'week' && s != null ? [el('span', { text: Math.round(s) })] : []);
     e._t = { c, all: s, n: xs.length }; return e; }),
   el('div', { className: 'hm-v', text: winScores.length ? Math.round(avg(winScores)) : '—' }), el('div', { className: 'hm-d', text: '' })];
-  grid.append(...overall, ...body);
+  grid.append(...(SHOW_MOMENTUM ? overall : []), ...body);
   const live = W.cols.filter((c) => c.a <= today).length;
-  for (const [umb, uid, gs] of waves) { const s = wave(uid, gs.map((xs) => avg(xs)), N, live); if (s) umb.append(s); }
+  const seas = view.scale === 'year' ? W.cols.map((c) => SEASON[SEASON_OF[+iso(c.a).slice(5, 7) - 1]]) : null;   // Year view: the ridge and the hiker take the season's hue
+  for (const [umb, uid, gs] of waves) { const s = wave(uid, gs.map((xs) => avg(xs)), N, live, uid === 'fitness' ? seas : null); if (s) umb.append(s); }
   // tooltip + zoom; the Movies & TV row opens a poster strip instead, which the pointer can move into and click
   grid.addEventListener('mousemove', (ev) => { const cell = ev.target.closest('.hm-c'), t = cell?._t; if (!t) { eTipOff(); return; }
     const when = t.c.a === t.c.b ? dateLabel(t.c.a) : `${dateLabel(t.c.a)} – ${dateLabel(t.c.b)}`;
@@ -218,10 +219,14 @@ function totalCell(r, a, b) {
    column per BEAT, so he covers a day in the time the heartbeat crosses the whole window. Under prefers-reduced-motion the
    blips are hidden and the hiker stands on the latest day. Empty columns stay flat. */
 const BEAT = 6;
+const SHOW_MOMENTUM = false;   // Dec 3 2026: the Momentum row (average of every tracker's percentile) is off until it's better defined
+let GID = 0;
+const SEASON = { winter: '#bfe3ff', spring: '#7dff9a', summer: '#ffd84a', fall: '#ff8a3d' };
+const SEASON_OF = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'fall', 'fall', 'fall', 'winter'];   // by month
 const FH = 24;   // the Fitness ridge is drawn taller (24 units ≈ 24 px) so the climbs read   // seconds for the blip to cross the window (matches hm-blip in index.html)
 const WH = 14;   // drawing units; the svg is as tall as the header row
 const jit = (k, j) => { const x = Math.sin(k * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };   // fixed per column, so the trace doesn't jump between renders
-function wave(uid, S, N, live) {
+function wave(uid, S, N, live, seas) {
   // scaled to this window's own range so a quiet stretch still shows its shape (floor 25%, so the lowest column isn't flat)
   const xs = S.slice(0, live).filter((v) => v != null); if (!xs.length) return null;
   const lo = Math.min(...xs), hi = Math.max(...xs), f = (v) => v == null ? 0 : 0.25 + 0.75 * (hi > lo ? (v - lo) / (hi - lo) : 0.6);
@@ -248,13 +253,18 @@ function wave(uid, S, N, live) {
     for (let k = 0; k < live; k++) for (let j = 0; j < nb; j++) { const x = k * U + (j + 0.5) * (U / nb), h = S[k] == null ? 0.4 : 0.6 + f(S[k]) * (c - 1) * (0.55 + 0.45 * jit(k, j));
       path += `M${p1(x)},${p1(c - h)} L${p1(x)},${p1(c + h)} `; }
   }
-  const S2 = svg('svg', { class: `hm-wave ${uid}`, viewBox: `0 0 ${VW} ${uid === 'fitness' ? FH : WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
-    fill ? svg('path', { class: 'fl', d: fill }) : null,
-    svg('path', { class: 'tr', d: path, 'vector-effect': 'non-scaling-stroke' }),
+  // seasons: a gradient through each column's season colour (stops at column centres), used for the ridge line and its fill
+  const gid = seas ? `hm-seas-${++GID}` : null;
+  const defs = seas ? svg('defs', {}, [svg('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: 0, x2: VW, y1: 0, y2: 0 },
+    seas.map((c, k) => svg('stop', { offset: ((k + 0.5) / N).toFixed(4), 'stop-color': c })))]) : null;
+  const S2 = svg('svg', { class: `hm-wave ${uid}${seas ? ' seas' : ''}`, viewBox: `0 0 ${VW} ${uid === 'fitness' ? FH : WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
+    defs,
+    fill ? svg('path', { class: 'fl', d: fill, style: seas ? `fill:url(#${gid});fill-opacity:.22` : null }) : null,
+    svg('path', { class: 'tr', d: path, 'vector-effect': 'non-scaling-stroke', style: seas ? `stroke:url(#${gid})` : null }),
     uid === 'fitness' ? null : svg('path', { class: 'blip', d: track, pathLength: 100 })]);
   const box = el('div', { className: 'hm-wavebox' }, [S2]);
   if (uid === 'fitness') { box.classList.add('ridge'); const h = hiker(), ride = el('div', { className: 'hm-ride', 'aria-hidden': 'true' }), mood = el('div', { className: 'hm-mood', 'aria-hidden': 'true' });
-    box.append(h, ride, mood); HIKERS.push({ h, ride, mood, box, Q, VW, live, U, t0: performance.now(), st: 'walk' }); startHikers(); }
+    box.append(h, ride, mood); HIKERS.push({ h, ride, mood, box, Q, VW, live, U, seas, t0: performance.now(), st: 'walk' }); startHikers(); }
   return box;
 }
 
@@ -294,6 +304,7 @@ function placeHikers(now) {
     if (H.st === 'walk') {
       const x = (el2 / (H.live * BEAT)) * W, dx = H.U * 0.06, slope = (yPx(x - dx) - yPx(x + dx)) / Math.max(1, toPx(2 * dx));   // + = uphill, px per px
       H.h.className = 'hm-hiker' + (slope > 0.35 ? ' climb' : slope < -0.35 ? ' down' : ''); at(x);
+      if (H.seas) H.h.style.setProperty('--c', H.seas[Math.min(H.live - 1, Math.floor(x / H.U))]);
     } else if (H.st === 'mood') { H.h.className = 'hm-hiker rest'; at(W); }
     else {
       const k = el2 / RIDE_S, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, x = W * (1 - e), m = H.mode[0];   // ease in and out, right to left
