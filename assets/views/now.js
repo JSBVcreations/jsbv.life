@@ -269,7 +269,7 @@ function wave(uid, S, N, live, seas) {
 }
 
 // ---------------------------------------------------------------- the hiker on the Fitness ridge
-/* He walks the ridge left to right, a day per BEAT. Steep climbs: he leans in, steps slow and sweats; steep descents: quick
+/* He walks the ridge left to right, a day per BEAT. Steep climbs: he leans in and steps slow; steep descents: quick
    short steps. At the end he shows a mood for a moment, then gets back to the start some other way (bus, cab, train,
    plane, running, pogo stick), and sets off again. */
 const HIKERS = []; let hikeRAF = 0;
@@ -283,7 +283,7 @@ const hiker = () => el('div', { className: 'hm-hiker', 'aria-hidden': 'true' }, 
   svg('circle', { cx: 6.4, cy: 2.4, r: 1.6 }),
   svg('path', { class: 'bd', d: 'M6.2,4.2 L6,9' }),
   svg('path', { class: 'pole', d: 'M6.3,5.4 L8.4,7.2 L9.6,13.4' }),
-  svg('path', { class: 'leg l1', d: 'M6,9 L6,13.4' }), svg('path', { class: 'leg l2', d: 'M6,9 L6,13.4' })]), el('i', { className: 'sweat', text: '💧' })])]);
+  svg('path', { class: 'leg l1', d: 'M6,9 L6,13.4' }), svg('path', { class: 'leg l2', d: 'M6,9 L6,13.4' })])])]);
 /** Ridge height (drawing units) at x, from the polyline the trace was drawn with. */
 const ridgeY = (Q, x) => { if (x <= Q[0][0]) return Q[0][1];
   for (let i = 1; i < Q.length; i++) if (x <= Q[i][0]) { const [x0, y0] = Q[i - 1], [x1, y1] = Q[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1); }

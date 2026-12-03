@@ -448,13 +448,10 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .hm-hiker .pole { stroke: var(--dim); stroke-width: .8; }
 .hm-hiker .leg { transform-origin: 6px 9px; animation: hm-step .7s ease-in-out infinite alternate; }
 .hm-hiker .l2 { animation-direction: alternate-reverse; }
-.hm-hiker .sweat { position: absolute; left: 9px; top: -5px; font-size: 6px; font-style: normal; opacity: 0; }
 @keyframes hm-step { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
-@keyframes hm-drip { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(2px, 6px); } }
 @keyframes hm-huff { from { transform: rotate(18deg) translateY(0); } to { transform: rotate(22deg) translateY(.6px); } }
 .hm-hiker.climb .hk { animation: hm-huff .5s ease-in-out infinite alternate; }
 .hm-hiker.climb .leg { animation-duration: 1.15s; }
-.hm-hiker.climb .sweat { animation: hm-drip 1s ease-in infinite; }
 .hm-hiker.down .hk { transform: rotate(-10deg); }
 .hm-hiker.down .leg { animation-duration: .35s; }
 .hm-hiker.rest .leg { animation: none; }
