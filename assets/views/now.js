@@ -9,20 +9,32 @@ import { percentile, median, clockLabel } from '../stats.js';
 import { DS, LIFE, CLOCK, asLine, metricOf, today, eTipAt, eTipOff, needDays } from './state.js';
 
 // [umbrella, label, colour, [[dataset, metric, lowIsGood, opts], ...]]: a row shows while its dataset has data in or near the window.
-// opts: name (row label), unit, sum (add these metrics of the same dataset day by day), covers (hover shows the posters watched)
+// opts: name (row label), unit, sum (add these metrics of the same dataset day by day), covers (hover shows the posters watched),
+//   strava (a day's miles = max(phone, Strava hikes that day), as on PCT//PREP; fills days the phone export hasn't reached)
 // Dec 1 2026: exercise minutes, heart rate, flights, texts and screen time are off; movies + TV are one row.
 const UMB = [
-  ['fitness', 'Fitness', '#3ff0ff', [['move', 'steps'], ['move', 'miles'], ['move', 'elev'], ['lifting', 'sessions'], ['lifting', 'volume'], ['trail', 'log_miles']]],
+  ['fitness', 'Fitness', '#3ff0ff', [['move', 'steps'], ['move', 'miles', 0, { strava: true }], ['move', 'elev'], ['lifting', 'sessions'], ['lifting', 'volume'], ['trail', 'log_miles']]],
   ['health', 'Health', '#ff4d6d', [['body', 'sleep_h'], ['breath', 'rounds', 0, { name: 'Wim Hof' }], ['breath', 'avg_hold'], ['water', 'liters']]],
   ['media', 'Media', '#ff3fb4', [['music', 'minutes'], ['watch', 'movies', 0, { name: 'Movies & TV', unit: 'watched', sum: ['movies', 'episodes'], covers: true }], ['calls', 'minutes'],
     ['photos', 'items', 0, { name: 'Photography' }], ['writing', 'words', 0, { name: 'Writing' }], ['fortnite', 'wins']]],
 ];
 /** A row's line: one metric, or several of the same dataset added day by day (a day with none of them stays empty). */
 function lineFor(d, m, o) {
-  const L = asLine(d, m); if (!o || !o.sum) return L;
+  const L = asLine(d, m); if (o && o.strava) return withStrava(L);
+  if (!o || !o.sum) return L;
   const Ls = o.sum.map((k) => asLine(d, k)).filter(Boolean);
   const v = Array.from(L.v, (_, i) => { let s = null; for (const x of Ls) if (x.v[i] != null) s = (s || 0) + x.v[i]; return s; });
   return { ...L, v, unit: o.unit || L.unit, name: o.name || L.name, agg: 'sum' };
+}
+let ACTS = null;   // pct-training/data/activities.json, loaded with the page
+/** Miles with Strava folded in: each day is the larger of the phone's miles and that day's Strava hikes (src marks the days Strava set). */
+function withStrava(L) {
+  const A = ACTS && ACTS.activities; if (!A || !A.length) return L;
+  const by = new Map(); for (const a of A) { const i = dayIndex(a.date); by.set(i, (by.get(i) || 0) + (a.miles || 0)); }
+  const last = Math.max(L.off + L.n - 1, ...by.keys()), n = last - L.off + 1, v = new Array(n).fill(null), src = new Set();
+  for (let k = 0; k < n; k++) { const p = k < L.n ? L.v[k] : null, st = by.get(L.off + k); v[k] = p;
+    if (st != null && (p == null || st > p)) { v[k] = Math.round(st * 100) / 100; src.add(L.off + k); } }
+  return { ...L, n, v, src };
 }
 // The day page drops the same rows and uses the same names.
 const DAY_HIDE = new Set(['exercise:minutes', 'move:flights', 'body:resting_hr', 'body:walking_hr', 'body:hrv', 'body:hr_low', 'body:hr_high', 'phone:texts', 'phone:texts_out', 'watch:minutes', 'breath:sessions']);
@@ -90,7 +102,15 @@ const score = (v, p, low) => { if (v == null || !p) return null; const s = perce
 const fmtV = (L, v) => v == null ? '—' : L.clock ? clockLabel(v) : num(v, '').trim();
 const unitOf = (L, perDay) => L.clock ? '' : L.unit + (perDay && L.agg !== 'mean' ? ' a day' : '');
 // colour: the umbrella's hue mixed into the panel by score (0 → 10%, 100 → 100%)
-const mix = (c, s) => `color-mix(in srgb, ${c} ${Math.round(10 + (s / 100) * 90)}%, #0d0b1c)`;
+const share = (s) => Math.round(10 + (s / 100) * 90);
+const mix = (c, s) => `color-mix(in srgb, ${c} ${share(s)}%, #0d0b1c)`;
+/** Dark text on a light cell, light text on a dark one: by the mixed colour's lightness, not the score (cyan is light long before red is). */
+const lum = (h) => { const n = parseInt(h.slice(1), 16), f = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
+const inkOn = (c, s) => { const p = share(s) / 100, L = lum(c) * p + lum('#0d0b1c') * (1 - p); return L > 0.18 ? 'var(--void)' : 'var(--ink)'; };
+/** One number style per row: whole numbers when the row's values are whole or ≥ 100, else one decimal (phones: 21k for 5-digit values). */
+const decOf = (xs) => xs.every((x) => x == null || Number.isInteger(x) || Math.abs(x) >= 100) ? 0 : 1;
+const fmtCell = (L, v, dec) => L.clock ? clockLabel(v) : v === 0 ? '0' : innerWidth <= 640 && Math.abs(v) >= 10000 ? Math.round(v / 1000) + 'k' : v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
 function rowsFor(W) {
   const out = [];
@@ -117,13 +137,14 @@ function heatmap(view, W) {
     body.push(el('div', { className: 'hm-umb', style: `--c:${g.color}`, text: g.uname }));
     for (const r of g.rows) {
       const key = r.d + ':' + r.m, P = poolFor(r.L, key, W.a, len1);
+      const xs = W.cols.map((c) => c.a > today ? null : val(r.L, c.a, c.b)), dec = decOf(xs.map((x) => x && x.v));
       const cells = W.cols.map((c, k) => {
         if (c.a > today) return el('div', { className: 'hm-c future' });
-        const x = val(r.L, c.a, c.b), s = x && score(x.v, P, r.low);
+        const x = xs[k], s = x && score(x.v, P, r.low);
         if (s != null && !x.thin) colScores[k].push(s);
         const cl = 'hm-c' + (!x ? ' none' : x.v === 0 && !r.low ? ' zero' : '') + (x && x.thin ? ' thin' : '');
-        const cell = el('div', { className: cl, 'data-k': k, 'data-r': key, style: x && s != null && x.v !== 0 ? `background:${mix(g.color, s)};color:${s < 45 ? 'var(--ink)' : 'var(--void)'}` : '' },
-          view.scale === 'week' && x ? [el('span', { text: fmtV(r.L, x.v) })] : []);
+        const cell = el('div', { className: cl, 'data-k': k, 'data-r': key, style: x && s != null && x.v !== 0 ? `background:${mix(g.color, s)};color:${inkOn(g.color, s)}` : '' },
+          view.scale === 'week' && x ? [el('span', { text: fmtCell(r.L, x.v, dec) })] : []);
         cell._t = { c, x, s, r }; return cell;
       });
       // the row's own window: per-day value, its rank among same-length stretches, and the change on the window before
@@ -141,7 +162,7 @@ function heatmap(view, W) {
   // the overall row: every tracker's score for that column, averaged
   const avg = (xs) => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null;
   const overall = [el('div', { className: 'hm-lab all', text: 'Momentum' }), ...colScores.map((xs, k) => { const s = avg(xs), c = W.cols[k];
-    const e = el('div', { className: 'hm-c all' + (c.a > today ? ' future' : s == null ? ' none' : ''), 'data-k': k, style: s == null ? '' : `background:${mix('#dcd8ff', s)};color:${s < 45 ? 'var(--ink)' : 'var(--void)'}` }, view.scale === 'week' && s != null ? [el('span', { text: Math.round(s) })] : []);
+    const e = el('div', { className: 'hm-c all' + (c.a > today ? ' future' : s == null ? ' none' : ''), 'data-k': k, style: s == null ? '' : `background:${mix('#dcd8ff', s)};color:${inkOn('#dcd8ff', s)}` }, view.scale === 'week' && s != null ? [el('span', { text: Math.round(s) })] : []);
     e._t = { c, all: s, n: xs.length }; return e; }),
   el('div', { className: 'hm-v', text: winScores.length ? Math.round(avg(winScores)) : '—' }), el('div', { className: 'hm-d', text: '' })];
   grid.append(...overall, ...body);
@@ -153,6 +174,7 @@ function heatmap(view, W) {
     const x = t.x;
     eTipAt(ev, `<b>${when}</b><div><span>${t.r.name}</span><span>${x ? fmtV(t.r.L, x.v) + ' ' + unitOf(t.r.L, t.c.a !== t.c.b) : 'no data'}</span></div>` +
       (x && t.c.a !== t.c.b ? `<div><span>Days with data</span><span>${x.cnt} of ${x.cov}</span></div>` : '') +
+      (x && t.r.L.src && t.c.a === t.c.b && t.r.L.src.has(t.c.a) ? '<div><span>Source</span><span>Strava</span></div>' : '') +
       `<div><span>Percentile vs the year before</span><span>${t.s == null ? '—' : Math.round(t.r.low ? 100 - t.s : t.s)}</span></div>`); });
   grid.addEventListener('mouseleave', () => { eTipOff(); popLater(); });
   grid.addEventListener('mouseover', (ev) => { if (!ev.target.closest('.hm-c')?._t?.r?.covers) popLater(); });
@@ -242,7 +264,7 @@ export async function render() {
   const def = defaultView(), latest = el('button', { type: 'button', className: 'btn', text: 'Latest', onclick: () => { location.hash = '#now'; } });
   const up = view.scale === 'day' ? el('button', { type: 'button', className: 'btn', text: 'Week ▴', onclick: () => go('week', view.at) }) : null;
   $('#now-ctl').replaceChildren(scaleSeg, el('div', { className: 'now-nav' }, [prevB, el('h2', { className: 'now-when', text: view.scale === 'day' ? `${DOW_LONG[(view.at + 4) % 7]}, ${dateLabel(view.at)}` : W.label }), nextB, up, def.scale === view.scale && windowOf(def.scale, def.at).a === W.a ? null : latest]));
-  WT = (await extras())[2];
+  const ex = await extras(); WT = ex[2]; ACTS = ex[0];
   if ($('#rc')?.open) $('#rc').close();   // back from a review opened off the covers: don't leave its card over the heatmap
   if (view.scale === 'day') { host.replaceChildren(...(await dayView(view.at)).filter(Boolean)); return; }
   host.replaceChildren(el('section', { className: 'box hm-box' }, [heatmap(view, W),
