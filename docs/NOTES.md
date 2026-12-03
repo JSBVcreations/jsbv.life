@@ -291,7 +291,7 @@ Keep the MX / TXT / DKIM / autodiscover records — they run the jsbv.life busin
 - `#experiments/clock` (drawClock): step-song/data/hourly.json, fetched on first open (1.3 MB). Rings 2016 (inside) → latest year,
   one thin band per month, 24 hours clockwise with midnight at the top. Cell = average per day in that month-hour (music in
   minutes, steps in steps), alpha linear up to the 97th-percentile cell. Tooltip adds any life chapter covering the month.
-  hourly.json ends where the last STEP//SONG build stopped (Oct 15, 2026).
+  hourly.json ends where the last STEP//SONG build stopped (Dec 1, 2026).
 - `#movies/map` (drawMap): titles with a Personal score and at least one of Story/Movie/Critical. x = mean of those three,
   y = Personal, both split at 65 (W_MAP_SPLIT); dots are coloured by Jack's own verdict from the Scorecard, not by the split.
   Dots are pushed apart so stacked scores stay clickable; a thin line runs back to the true point. Click opens the report card.

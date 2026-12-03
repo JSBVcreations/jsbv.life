@@ -38,7 +38,7 @@ GENRES = json.load(open(os.path.join(HERE, 'config', 'genres.json'), encoding='u
 FULL, ADHD, SKIP, SLEEP = 0, 1, 2, 3
 
 START = date(2016, 1, 1)
-END = date(2026, 10, 15)
+END = date(2026, 12, 1)
 NDAYS = (END - START).days + 1
 
 # Spotify only gives the connection country; map to a representative zone.
