@@ -219,19 +219,19 @@
    "pages": [
     "pct-training/"
    ],
-   "through": "2026-12-02",
-   "age_days": 1,
+   "through": "2026-12-03",
+   "age_days": 0,
    "stale": false,
    "files": [
     {
      "path": "pct-training/data/activities.json",
-     "kb": 4,
-     "through": "2026-12-02"
+     "kb": 5,
+     "through": "2026-12-03"
     },
     {
      "path": "pct-training/data/training.json",
-     "kb": 24,
-     "through": "2026-12-02"
+     "kb": 25,
+     "through": "2026-12-03"
     }
    ]
   },
@@ -243,14 +243,14 @@
    "pages": [
     "pct-training/#plan"
    ],
-   "through": "2026-12-02",
-   "age_days": 1,
+   "through": "2026-12-03",
+   "age_days": 0,
    "stale": false,
    "files": [
     {
      "path": "pct-training/data/training.json",
-     "kb": 24,
-     "through": "2026-12-02"
+     "kb": 25,
+     "through": "2026-12-03"
     }
    ]
   },
@@ -656,14 +656,14 @@
    "pages": [
     "body/"
    ],
-   "through": "2026-12-02",
-   "age_days": 1,
+   "through": "2026-12-03",
+   "age_days": 0,
    "stale": false,
    "files": [
     {
      "path": "body/data/body.json",
-     "kb": 13,
-     "through": "2026-12-02"
+     "kb": 14,
+     "through": "2026-12-03"
     }
    ]
   }
