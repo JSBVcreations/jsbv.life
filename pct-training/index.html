@@ -90,6 +90,26 @@ label.sl { display: grid; gap: 4px; font-family: var(--f-data); font-size: var(-
 label.sl span { display: flex; justify-content: space-between; gap: 8px; }
 label.sl b { color: var(--ink); font-weight: 600; }
 input[type="range"] { width: 100%; accent-color: var(--trail); }
+/* this phase vs the last one (#ph-vs) */
+.ph-vs { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px 24px; margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--grid); }
+.ph-vs h3 { grid-column: 1 / -1; margin: 0; font: 600 var(--s-1) var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+.ph-vs h3 small { color: var(--dim); font-weight: 400; letter-spacing: .04em; text-transform: none; margin-left: 8px; }
+.vs-t { width: 100%; border-collapse: collapse; font: 400 var(--s-0) var(--f-data); }
+.vs-wrap { overflow-x: auto; min-width: 0; }
+.ph-vs .vs-t th, .ph-vs .vs-t td { padding: 3px 6px; text-align: right; white-space: nowrap; min-width: 0; color: var(--dim); }
+.ph-vs .vs-t th:first-child, .ph-vs .vs-t td:first-child { text-align: left; white-space: normal; }
+.vs-t thead th { color: var(--dim); font-size: 10px; letter-spacing: .1em; }
+.vs-t thead th.prev { color: var(--step); } .vs-t thead th.cur { color: var(--trail); }
+.ph-vs .vs-t td:nth-child(2) { color: var(--ink); }
+.ph-vs .vs-t td.cur { color: var(--ink); font-weight: 600; }
+.ph-vs .vs-t td.up { color: var(--trail); } .ph-vs .vs-t td.dn { color: var(--climb); }
+.vs-plot svg { width: 100%; height: auto; display: block; }
+.vs-plot .ax { stroke: var(--grid); } .vs-plot text { fill: var(--dim); font: 10px var(--f-data); }
+.vs-held { grid-column: 1 / -1; display: grid; gap: 4px; font: 400 var(--s-0) var(--f-data); }
+.vs-held b { color: var(--ink); font: 600 10px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.vs-held div { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--dim); }
+.vs-held .w { color: var(--trail); } .vs-held .o { color: var(--step); } .vs-held .g { color: var(--ink); font-weight: 600; }
+@media (max-width: 720px) { .ph-vs { grid-template-columns: minmax(0, 1fr); } }
 .tbl { overflow: auto; border: 1px solid var(--grid); font-family: var(--f-data); font-size: var(--s-0); max-height: 460px; }
 th, td { border-bottom: 1px solid rgba(31,26,61,0.7); font-variant-numeric: tabular-nums; }
 th { font-weight: 600; letter-spacing: 0.1em; font-size: 10px; }
@@ -234,6 +254,7 @@ footer { font-family: var(--f-ui); }
     </div>
     <div class="readout" id="ph-stats"></div>
     <div class="ph-ladder" id="ph-ladder"></div>
+    <div class="ph-vs" id="ph-vs" aria-labelledby="h-vs"></div>
     <div class="tbl" style="max-height:none" id="ph-table"></div>
   </section>
 
@@ -740,6 +761,73 @@ import { splitPhases, phaseStats, renderReadout, renderLadder, renderTable, atDa
     renderReadout($('#ph-stats'), P, S, { load: true, compare: AT_PH });
     renderLadder($('#ph-ladder'), P, { load: true, total: true });
     renderTable($('#ph-table'), P, { load: true });
+    renderVs(P);
+  }
+
+  // This phase vs the last one of 3+ days: load, miles carried, and pace (min per mile) by pack weight and by tiredness.
+  // Pace leaves out steep walks (over 250 ft per mile, the summit repeats); "tired" = Strava miles in the 3 days before a walk.
+  function renderVs(P) {
+    const host = $('#ph-vs'), cur = P[P.length - 1], prev = [...P.slice(0, -1)].reverse().find((p) => p.len >= 3);
+    if (!cur || !prev || cur.len < 2) { host.hidden = true; return; }
+    host.hidden = false;
+    const ms = (s) => msOf(s), walks = (p) => A.filter((a) => a.date >= p.start && a.date <= p.end && a.miles > 0).map((a) => {
+      const t = ms(a.date), before = A.filter((b) => { const u = ms(b.date); return u < t && u >= t - 3 * DAY; }).reduce((s, b) => s + b.miles, 0);
+      return { ...a, pk: a.pack_lb || 0, pace: a.moving_min / a.miles, steep: a.gain_ft / a.miles > 250, before }; });
+    const Wp = walks(prev), Wc = walks(cur);
+    const mmss = (v) => v == null ? '—' : `${Math.floor(v)}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;
+    const paceOf = (ws) => { const f = ws.filter((w) => !w.steep), mi = f.reduce((s, w) => s + w.miles, 0); return mi ? f.reduce((s, w) => s + w.moving_min, 0) / mi : null; };
+    const st = (ws, p) => { const mi = ws.reduce((s, w) => s + w.miles, 0), L = ws.filter((w) => w.pk > 0), lm = L.reduce((s, w) => s + w.miles, 0);
+      return { range: p.start === p.end ? md(day(p.start)) : p.start.slice(0, 7) === p.end.slice(0, 7) ? `${md(day(p.start))}–${day(p.end).getUTCDate()}` : `${md(day(p.start))} – ${md(day(p.end))}`, days: p.len, mi, perDay: mi / p.len, top: Math.max(0, ...ws.map((w) => w.pk)),
+        avgPk: lm ? L.reduce((s, w) => s + w.pk * w.miles, 0) / lm : 0, lm, share: mi ? lm / mi : 0, lbmi: ws.reduce((s, w) => s + w.pk * w.miles, 0),
+        pAll: paceOf(ws), p0: paceOf(ws.filter((w) => !w.pk)), pL: paceOf(ws.filter((w) => w.pk)), tired: ws.length ? ws.reduce((s, w) => s + w.before, 0) / ws.length : null }; };
+    const a = st(Wp, prev), b = st(Wc, cur);
+    const pct = (x, y) => !x ? '' : `${y >= x ? '+' : '−'}${Math.abs(Math.round(((y - x) / x) * 100))}%`;
+    // pace: lower is faster, so a drop reads good
+    const dPace = (x, y) => x == null || y == null ? ['', 'ch'] : [`${y <= x ? '−' : '+'}${Math.abs(Math.round((y - x) * 60))} s`, Math.abs(y - x) * 60 < 3 ? 'ch' : y < x ? 'up' : 'dn'];
+    const rows = [
+      ['Dates', a.range, b.range, ['', 'ch']],
+      ['Hiking days', a.days, b.days, ['', 'ch']],
+      ['Miles', n1(a.mi), n1(b.mi), [pct(a.mi, b.mi), 'ch']],
+      ['Miles a day', n1(a.perDay), n1(b.perDay), [pct(a.perDay, b.perDay), 'ch']],
+      ['Heaviest pack', `${a.top} lb`, `${b.top} lb`, [b.top - a.top ? `${b.top > a.top ? '+' : '−'}${Math.abs(b.top - a.top)} lb` : '', 'ch']],
+      ['Average pack, loaded miles', `${n1(a.avgPk)} lb`, `${n1(b.avgPk)} lb`, [pct(a.avgPk, b.avgPk), 'ch']],
+      ['Miles under a pack', `${n1(a.lm)} · ${Math.round(a.share * 100)}%`, `${n1(b.lm)} · ${Math.round(b.share * 100)}%`, [a.lm ? `×${n1(b.lm / a.lm)}` : '', 'ch']],
+      ['Pound-miles', n0(a.lbmi), n0(b.lbmi), [a.lbmi ? `×${n1(b.lbmi / a.lbmi)}` : '', 'ch']],
+      ['Miles in the 3 days before a walk', n1(a.tired), n1(b.tired), [pct(a.tired, b.tired), 'ch']],
+      ['Pace, no pack', mmss(a.p0), mmss(b.p0), dPace(a.p0, b.p0)],
+      ['Pace, with a pack', mmss(a.pL), mmss(b.pL), dPace(a.pL, b.pL)],
+      ['Pace, every walk', mmss(a.pAll), mmss(b.pAll), dPace(a.pAll, b.pAll)],
+    ];
+    const tbl = el('table', { className: 'vs-t' }, [el('thead', {}, [el('tr', {}, [el('th', { text: '' }), el('th', { className: 'prev', text: `PHASE ${prev.n}` }), el('th', { className: 'cur', text: `PHASE ${cur.n}` }), el('th', { text: 'CHANGE' })])]),
+      el('tbody', {}, rows.map(([k, x, y, [c, cl]]) => el('tr', {}, [el('td', { text: k }), el('td', { text: String(x) }), el('td', { className: 'cur', text: String(y) }), el('td', { className: cl, text: c })])))]);
+    // pace vs pack: one dot per walk (steep walks left out), faster at the top
+    const pts = [...Wp.map((w) => [w, C.step || '#3ff0ff', prev.n]), ...Wc.map((w) => [w, C.trail || '#b6ff5c', cur.n])].filter(([w]) => !w.steep);
+    const Wd = 520, Ht = 300, m = { l: 44, r: 10, t: 16, b: 30 }, xMax = Math.max(5, Math.ceil((Math.max(...pts.map(([w]) => w.pk)) + 1) / 5) * 5);
+    const ps = pts.map(([w]) => w.pace), yLo = Math.floor(Math.min(...ps) * 2) / 2, yHi = Math.ceil(Math.max(...ps) * 2) / 2;
+    const X = (v) => m.l + (v / xMax) * (Wd - m.l - m.r), Y = (v) => m.t + ((v - yLo) / (yHi - yLo || 1)) * (Ht - m.t - m.b);
+    const S = svg('svg', { viewBox: `0 0 ${Wd} ${Ht}`, role: 'img', 'aria-label': 'Pace by pack weight, one dot per walk' });
+    for (let v = yLo; v <= yHi + 1e-9; v += 0.5) S.append(svg('line', { class: 'ax', x1: m.l, x2: Wd - m.r, y1: Y(v), y2: Y(v) }), svg('text', { x: m.l - 4, y: Y(v) + 3, 'text-anchor': 'end' }, [mmss(v)]));
+    for (let v = 0; v <= xMax; v += 5) S.append(svg('text', { x: X(v), y: Ht - m.b + 14, 'text-anchor': 'middle' }, [`${v}`]));
+    S.append(svg('text', { x: Wd - m.r, y: Ht - 4, 'text-anchor': 'end' }, ['pack lb →']), svg('text', { x: m.l, y: m.t - 3 }, ['min/mi · faster ↑']));
+    for (const [w, c, n] of pts) {
+      const d = svg('circle', { cx: X(w.pk), cy: Y(w.pace), r: 3 + Math.sqrt(w.miles) * 1.6, fill: c, 'fill-opacity': 0.55, stroke: c });
+      d.addEventListener('pointermove', (ev) => showTip(ev, `<b>${md(day(w.date))} · phase ${n}</b><br>${w.pk} lb · ${n1(w.miles)} mi · ${mmss(w.pace)} /mi<br><span class="k">${n1(w.before)} mi in the 3 days before</span>`));
+      d.addEventListener('pointerleave', hideTip); S.append(d);
+    }
+    // held or faster: a walk in this run that carried more than an earlier walk of about the same length and climb, at the same pace or quicker
+    //   (earlier = the last phase or earlier in this one, 5+ lb lighter; the match is the quickest such walk it still beat)
+    const held = [];
+    for (const w of Wc) { if (w.steep || !w.pk) continue;
+      const g = w.gain_ft / w.miles, best = [...Wp, ...Wc].filter((o) => o.date < w.date && w.pk - o.pk >= 5 && Math.abs(o.miles - w.miles) / w.miles <= 0.1 && Math.abs(o.gain_ft / o.miles - g) <= 30 && o.pace >= w.pace)
+        .sort((p, q) => p.pace - q.pace)[0];
+      if (best) held.push([w, best]); }
+    held.sort((p, q) => (p[0].date < q[0].date ? 1 : -1));
+    const line = ([w, o]) => el('div', {}, [el('span', { className: 'w', text: `${md(day(w.date))} · ${w.pk} lb · ${n1(w.miles)} mi · ${mmss(w.pace)} /mi` }), el('span', { text: 'vs' }),
+      el('span', { className: 'o', text: `${md(day(o.date))} · ${o.pk} lb · ${n1(o.miles)} mi · ${mmss(o.pace)} /mi` }),
+      el('span', { className: 'g', text: `+${w.pk - o.pk} lb, ${Math.round((o.pace - w.pace) * 60) ? Math.round((o.pace - w.pace) * 60) + ' s/mi faster' : 'same pace'}` })]);
+    const seen = new Set(), top = held.filter(([w]) => !seen.has(w.date + w.name) && seen.add(w.date + w.name)).slice(0, 6);
+    host.replaceChildren(el('h3', { id: 'h-vs' }, [`Phase ${cur.n} vs phase ${prev.n}`, el('small', { text: 'steep walks (over 250 ft/mi) left out of pace' })]), el('div', { className: 'vs-wrap' }, [tbl]), el('div', { className: 'vs-plot' }, [S]),
+      top.length ? el('div', { className: 'vs-held' }, [el('b', { text: 'More weight, same pace or faster (same route length and climb)' }), ...top.map(line)]) : null);
   }
 
   // only the open tab draws; switching tabs (assets/site.js 'tabchange') draws the new one at its real width
