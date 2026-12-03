@@ -134,7 +134,11 @@ function heatmap(view, W) {
   const colScores = W.cols.map(() => []), winScores = [];
   const body = [], waves = [];
   for (const g of groups) {
-    const umb = el('div', { className: 'hm-umb', style: `--c:${g.color}` }, [el('span', { text: g.uname })]), gs = W.cols.map(() => []);
+    const lab = el('span', { className: 'hm-umb-l', text: g.uname });
+    if (g.uid === 'media') { const idle = 'Play 15-second blurbs of the most played songs in this stretch, quietly', np = el('small', { className: 'hm-np', 'aria-live': 'polite' }),
+      b = el('button', { type: 'button', className: 'hm-play', text: '▶', title: idle, 'aria-label': idle, 'aria-pressed': 'false', onclick: () => playBlurbs(b, np, W.a, Math.min(W.b, today)) });
+      lab.append(b, np); }
+    const umb = el('div', { className: 'hm-umb', style: `--c:${g.color}` }, [lab]), gs = W.cols.map(() => []);
     body.push(umb); waves.push([umb, g.uid, gs]);
     for (const r of g.rows) {
       const key = r.d + ':' + r.m, P = poolFor(r.L, key, W.a, len1);
@@ -210,7 +214,10 @@ function totalCell(r, a, b) {
 // ---------------------------------------------------------------- section waveforms
 /* One small trace per section in its header row, over the day columns: height = the section's average score that column
    (the same percentiles as the cells, so no log needed). Fitness draws a ridge line, Health a heartbeat, Media a voice-note
-   waveform. A blip of light runs along it on a loop (hidden under prefers-reduced-motion). Empty columns stay flat. */
+   waveform. A blip of light runs along Health and Media every BEAT seconds; on Fitness a little hiker walks the ridge, one
+   column per BEAT, so he covers a day in the time the heartbeat crosses the whole window. Under prefers-reduced-motion the
+   blips are hidden and the hiker stands on the latest day. Empty columns stay flat. */
+const BEAT = 6;   // seconds for the blip to cross the window (matches hm-blip in index.html)
 const WH = 14;   // drawing units; the svg is as tall as the header row
 const jit = (k, j) => { const x = Math.sin(k * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };   // fixed per column, so the trace doesn't jump between renders
 function wave(uid, S, N, live) {
@@ -224,7 +231,7 @@ function wave(uid, S, N, live) {
     const P = [];
     for (let k = 0; k < live; k++) { const h = f(S[k]), n = f(S[k + 1] ?? S[k]);
       P.push([k * U + U * 0.1, h], [k * U + U * 0.5, h], [k * U + U * 0.8, (h + n) / 2 + (jit(k, 1) - 0.5) * 0.18]); }
-    const Q = P.map(([x, h]) => [x, WH - 1 - Math.max(0, Math.min(1, h)) * (WH - 3)]);
+    var Q = P.map(([x, h]) => [x, WH - 1 - Math.max(0, Math.min(1, h)) * (WH - 3)]);
     path = track = 'M' + Q.map(([x, y]) => `${p1(x)},${p1(y)}`).join(' L');
     fill = path + ` L${p1(Q[Q.length - 1][0])},${WH} L${p1(Q[0][0])},${WH} Z`;
   } else if (uid === 'health') {   // ECG: one beat per column centred in it, the QRS spike sized by the score
@@ -233,14 +240,98 @@ function wave(uid, S, N, live) {
       track += a ? ` L${p1(c - 4.5)},${b} Q${p1(c - 3.7)},${b - 1.4} ${p1(c - 2.9)},${b} L${p1(c - 1.6)},${b} L${p1(c - 1)},${b + 1.2} L${p1(c - 0.3)},${p1(b - a)} L${p1(c + 0.4)},${p1(b + a * 0.35 + 1)} L${p1(c + 1)},${b} Q${p1(c + 2.6)},${b - 1.8} ${p1(c + 4.2)},${b} L${p1(k * U + U)},${b}` : ` L${p1(k * U + U)},${b}`; }
     path = track;
   } else {   // voice note: thin bars every ~4 units, mirrored round the centre, envelope = the score with a little fixed jitter
-    const c = WH / 2, nb = Math.max(1, Math.round(U / (innerWidth <= 640 ? 11 : 4)));   // phones squeeze 600 units into ~180 px track = `M0,${c} L${p1(end)},${c}`;
+    const c = WH / 2, nb = Math.max(1, Math.round(U / (innerWidth <= 640 ? 11 : 4)));   // phones squeeze 600 units into ~180 px
+    track = `M0,${c} L${p1(end)},${c}`;
     for (let k = 0; k < live; k++) for (let j = 0; j < nb; j++) { const x = k * U + (j + 0.5) * (U / nb), h = S[k] == null ? 0.4 : 0.6 + f(S[k]) * (c - 1) * (0.55 + 0.45 * jit(k, j));
       path += `M${p1(x)},${p1(c - h)} L${p1(x)},${p1(c + h)} `; }
   }
-  return svg('svg', { class: `hm-wave ${uid}`, viewBox: `0 0 ${VW} ${WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
+  const S2 = svg('svg', { class: `hm-wave ${uid}`, viewBox: `0 0 ${VW} ${WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
     fill ? svg('path', { class: 'fl', d: fill }) : null,
     svg('path', { class: 'tr', d: path, 'vector-effect': 'non-scaling-stroke' }),
-    svg('path', { class: 'blip', d: track, pathLength: 100 })]);
+    uid === 'fitness' ? null : svg('path', { class: 'blip', d: track, pathLength: 100 })]);
+  const box = el('div', { className: 'hm-wavebox' }, [S2]);
+  if (uid === 'fitness') { const h = hiker(); box.append(h); HIKERS.push({ h, box, Q, VW, live, U }); startHikers(); }
+  return box;
+}
+
+// ---------------------------------------------------------------- the hiker on the Fitness ridge
+const HIKERS = []; let hikeRAF = 0;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** 12×14 px walker facing right: head, body, pack on his back, two legs that swing (CSS), a trekking pole. */
+const hiker = () => el('div', { className: 'hm-hiker', 'aria-hidden': 'true' }, [svg('svg', { viewBox: '0 0 12 14', width: 12, height: 14 }, [
+  svg('rect', { class: 'pack', x: 1.6, y: 4.2, width: 3, height: 4.6, rx: 0.8 }),
+  svg('circle', { cx: 6.4, cy: 2.4, r: 1.6 }),
+  svg('path', { class: 'bd', d: 'M6.2,4.2 L6,9' }),
+  svg('path', { class: 'pole', d: 'M6.3,5.4 L8.4,7.2 L9.6,13.4' }),
+  svg('path', { class: 'leg l1', d: 'M6,9 L6,13.4' }), svg('path', { class: 'leg l2', d: 'M6,9 L6,13.4' })])]);
+/** Ridge height (drawing units) at x, from the polyline the trace was drawn with. */
+const ridgeY = (Q, x) => { if (x <= Q[0][0]) return Q[0][1];
+  for (let i = 1; i < Q.length; i++) if (x <= Q[i][0]) { const [x0, y0] = Q[i - 1], [x1, y1] = Q[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1); }
+  return Q[Q.length - 1][1]; };
+function placeHikers(now) {
+  for (let i = HIKERS.length - 1; i >= 0; i--) {
+    const H = HIKERS[i]; if (!H.box.isConnected) { HIKERS.splice(i, 1); continue; }
+    const r = H.box.getBoundingClientRect(); if (!r.width) continue;
+    const span = H.live * BEAT, t = reduced() ? 1 - 0.5 / H.live : ((now / 1000) % span) / span, x = t * H.live * H.U;   // reduced motion: stand mid latest day
+    const px = (x / H.VW) * r.width, py = (ridgeY(H.Q, x) / WH) * r.height;
+    H.h.style.transform = `translate(${(px - 6).toFixed(1)}px, ${(py - 14).toFixed(1)}px)`;
+    H.h.classList.toggle('still', reduced());
+  }
+  if (HIKERS.length && !reduced()) hikeRAF = requestAnimationFrame(placeHikers); else hikeRAF = 0;
+}
+function startHikers() { if (!hikeRAF) hikeRAF = requestAnimationFrame(placeHikers); }
+
+// ---------------------------------------------------------------- Media: quiet blurbs of the window's most played songs
+/* Off until the ▶ next to MEDIA is pressed. Counts STEP//SONG plays (step-song/data/plays-YYYY.json: day, second of day,
+   seconds, track, class; skips and sleep audio left out) in the window, takes the top 5, and plays a 15-second preview of
+   each at low volume. Previews come from Apple's public search (iTunes JSONP): the song and artist name are the only
+   thing sent. Moving the window stops it. */
+const SS0 = dayIndex('2016-01-01'), TOPN = 5, BLURB = 15, VOL = 0.18;
+let TRK = null, ART = null; const PLAYS = {}, PREV = new Map();
+let PLAYER = null;   // { audio, btn, label, timer, alive }
+const ssLoad = (u) => loadJSON(u, { optional: true });
+async function topSongs(a, b) {
+  if (!TRK) { const [t, m] = await Promise.all([ssLoad('step-song/data/tracks.json'), ssLoad('step-song/data/meta.json')]); TRK = t; ART = m && m.artists; }
+  if (!TRK) return [];
+  const n = new Map();
+  for (let y = +iso(a).slice(0, 4); y <= +iso(b).slice(0, 4); y++) {
+    if (!(y in PLAYS)) PLAYS[y] = await ssLoad(`step-song/data/plays-${y}.json`);
+    const P = PLAYS[y]; if (!P) continue;
+    for (let i = 0; i < P.length; i += 5) { const d = SS0 + P[i]; if (d < a || d > b || P[i + 4] >= 2) continue; n.set(P[i + 3], (n.get(P[i + 3]) || 0) + 1); }
+  }
+  return [...n].sort((x, y) => y[1] - x[1]).slice(0, TOPN).map(([t, c]) => ({ name: TRK[t][0], artist: (ART && ART[TRK[t][1]]) || '', plays: c }));
+}
+let jsonpN = 0;
+function jsonp(url) { return new Promise((ok) => { const cb = `__jsbvP${++jsonpN}`, sc = document.createElement('script');
+  const done = (v) => { delete window[cb]; sc.remove(); clearTimeout(tm); ok(v); }, tm = setTimeout(() => done(null), 6000);
+  window[cb] = done; sc.src = `${url}&callback=${cb}`; sc.onerror = () => done(null); document.head.append(sc); }); }
+async function previewOf(s) {
+  const k = s.name + '|' + s.artist; if (PREV.has(k)) return PREV.get(k);
+  const r = await jsonp(`https://itunes.apple.com/search?media=music&entity=song&limit=5&term=${encodeURIComponent(`${s.name} ${s.artist}`)}`);
+  const lc = (x) => String(x || '').toLowerCase(), hit = r && r.results && (r.results.find((x) => lc(x.artistName).includes(lc(s.artist).slice(0, 6))) || r.results[0]);
+  const u = hit && hit.previewUrl || null; PREV.set(k, u); return u;
+}
+function stopBlurbs() { if (!PLAYER) return; PLAYER.alive = false; clearTimeout(PLAYER.timer); PLAYER.audio.pause(); PLAYER.audio.src = '';
+  PLAYER.btn.textContent = '▶'; PLAYER.btn.setAttribute('aria-pressed', 'false'); PLAYER.btn.title = PLAYER.idle; PLAYER.label.textContent = ''; PLAYER = null; }
+async function playBlurbs(btn, label, a, b) {
+  if (PLAYER && PLAYER.btn === btn) { stopBlurbs(); return; }
+  stopBlurbs();
+  const P = PLAYER = { audio: new Audio(), btn, label, timer: 0, alive: true, idle: btn.title };
+  P.audio.volume = VOL; btn.textContent = '■'; btn.setAttribute('aria-pressed', 'true'); btn.title = 'Stop'; label.textContent = 'finding songs…';
+  const songs = await topSongs(a, b);
+  if (!P.alive) return;
+  if (!songs.length) { label.textContent = 'no plays in this stretch'; P.timer = setTimeout(stopBlurbs, 2500); return; }
+  let played = 0;
+  for (let i = 0; i < songs.length && P.alive; i++) {
+    const s = songs[i], u = await previewOf(s); if (!P.alive) return; if (!u) continue; played++;
+    label.textContent = `${i + 1}/${songs.length} ${s.name} · ${s.artist} · ${s.plays} play${s.plays === 1 ? '' : 's'}`;
+    P.audio.src = u; P.audio.currentTime = 0;
+    try { await P.audio.play(); } catch { label.textContent = 'press ▶ again to allow sound'; P.timer = setTimeout(stopBlurbs, 2500); return; }
+    await new Promise((ok) => { P.timer = setTimeout(ok, BLURB * 1000); P.audio.onended = ok; });
+  }
+  if (!P.alive) return;
+  if (!played) { label.textContent = 'no previews found'; P.timer = setTimeout(stopBlurbs, 2500); return; }
+  stopBlurbs();
 }
 
 // ---------------------------------------------------------------- Movies & TV covers
@@ -316,6 +407,7 @@ async function dayView(d) {
 // ---------------------------------------------------------------- render
 export function subTitle() { const v = parse(); return v.scale === 'day' ? dateLabel(v.at) + ' · ' : ''; }
 export async function render() {
+  stopBlurbs();
   const view = parse(), W = windowOf(view.scale, view.at), host = $('#now-body');
   // controls
   const scaleSeg = el('div', { className: 'seg', role: 'group', 'aria-label': 'Time scale' }, SCALES.map(([k, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String(k === view.scale),
