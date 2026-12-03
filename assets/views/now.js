@@ -217,7 +217,8 @@ function totalCell(r, a, b) {
    waveform. A blip of light runs along Health and Media every BEAT seconds; on Fitness a little hiker walks the ridge, one
    column per BEAT, so he covers a day in the time the heartbeat crosses the whole window. Under prefers-reduced-motion the
    blips are hidden and the hiker stands on the latest day. Empty columns stay flat. */
-const BEAT = 6;   // seconds for the blip to cross the window (matches hm-blip in index.html)
+const BEAT = 6;
+const FH = 24;   // the Fitness ridge is drawn taller (24 units ≈ 24 px) so the climbs read   // seconds for the blip to cross the window (matches hm-blip in index.html)
 const WH = 14;   // drawing units; the svg is as tall as the header row
 const jit = (k, j) => { const x = Math.sin(k * 12.9898 + j * 78.233) * 43758.5453; return x - Math.floor(x); };   // fixed per column, so the trace doesn't jump between renders
 function wave(uid, S, N, live) {
@@ -227,13 +228,15 @@ function wave(uid, S, N, live) {
   // drawn in a 600-wide box (about one unit per pixel on a laptop), so beats and bars keep their size at every scale
   const VW = 600, U = VW / N, end = live * U, p1 = (v) => v.toFixed(1);
   let path = '', track = '', fill = '';
-  if (uid === 'fitness') {   // ridge: column scores as peaks, a small shoulder between each for a terrain edge
-    const P = [];
-    for (let k = 0; k < live; k++) { const h = f(S[k]), n = f(S[k + 1] ?? S[k]);
-      P.push([k * U + U * 0.1, h], [k * U + U * 0.5, h], [k * U + U * 0.8, (h + n) / 2 + (jit(k, 1) - 0.5) * 0.18]); }
-    var Q = P.map(([x, h]) => [x, WH - 1 - Math.max(0, Math.min(1, h)) * (WH - 3)]);
+  if (uid === 'fitness') {   // ridge: each column's score is a summit, a saddle between, a jagged shoulder; runs edge to edge so he never walks on air
+    const g = (v) => v == null ? 0.04 : 0.06 + 0.94 * Math.pow(hi > lo ? (v - lo) / (hi - lo) : 0.6, 1.35);   // steeper than the other traces: low days sink, big days peak
+    const P = [[0, g(S[0])]];
+    for (let k = 0; k < live; k++) { const h = g(S[k]), n = k + 1 < live ? g(S[k + 1]) : h;
+      P.push([k * U + U * 0.22, h * 0.82 + 0.05 * jit(k, 2)], [k * U + U * 0.5, h], [k * U + U * 0.66, h * 0.9], [k * U + U, Math.min(h, n) * (0.45 + 0.3 * jit(k, 1))]); }
+    P[P.length - 1][1] = g(S[live - 1]) * 0.7;
+    var Q = P.map(([x, h]) => [x, FH - 0.6 - Math.max(0, Math.min(1, h)) * (FH - 1.5)]);
     path = track = 'M' + Q.map(([x, y]) => `${p1(x)},${p1(y)}`).join(' L');
-    fill = path + ` L${p1(Q[Q.length - 1][0])},${WH} L${p1(Q[0][0])},${WH} Z`;
+    fill = path + ` L${p1(Q[Q.length - 1][0])},${FH} L${p1(Q[0][0])},${FH} Z`;
   } else if (uid === 'health') {   // ECG: one beat per column centred in it, the QRS spike sized by the score
     const b = WH * 0.62; track = `M0,${b}`;
     for (let k = 0; k < live; k++) { const c = k * U + U / 2, a = S[k] == null ? 0 : 1.5 + f(S[k]) * (b - 1.5);
@@ -245,39 +248,62 @@ function wave(uid, S, N, live) {
     for (let k = 0; k < live; k++) for (let j = 0; j < nb; j++) { const x = k * U + (j + 0.5) * (U / nb), h = S[k] == null ? 0.4 : 0.6 + f(S[k]) * (c - 1) * (0.55 + 0.45 * jit(k, j));
       path += `M${p1(x)},${p1(c - h)} L${p1(x)},${p1(c + h)} `; }
   }
-  const S2 = svg('svg', { class: `hm-wave ${uid}`, viewBox: `0 0 ${VW} ${WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
+  const S2 = svg('svg', { class: `hm-wave ${uid}`, viewBox: `0 0 ${VW} ${uid === 'fitness' ? FH : WH}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' }, [
     fill ? svg('path', { class: 'fl', d: fill }) : null,
     svg('path', { class: 'tr', d: path, 'vector-effect': 'non-scaling-stroke' }),
     uid === 'fitness' ? null : svg('path', { class: 'blip', d: track, pathLength: 100 })]);
   const box = el('div', { className: 'hm-wavebox' }, [S2]);
-  if (uid === 'fitness') { const h = hiker(); box.append(h); HIKERS.push({ h, box, Q, VW, live, U }); startHikers(); }
+  if (uid === 'fitness') { box.classList.add('ridge'); const h = hiker(), ride = el('div', { className: 'hm-ride', 'aria-hidden': 'true' }), mood = el('div', { className: 'hm-mood', 'aria-hidden': 'true' });
+    box.append(h, ride, mood); HIKERS.push({ h, ride, mood, box, Q, VW, live, U, t0: performance.now(), st: 'walk' }); startHikers(); }
   return box;
 }
 
 // ---------------------------------------------------------------- the hiker on the Fitness ridge
+/* He walks the ridge left to right, a day per BEAT. Steep climbs: he leans in, steps slow and sweats; steep descents: quick
+   short steps. At the end he shows a mood for a moment, then gets back to the start some other way (bus, cab, train,
+   plane, running, pogo stick), and sets off again. */
 const HIKERS = []; let hikeRAF = 0;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOODS = ['😤', '😮‍💨', '🤩', '🥵', '😅', '🥳', '😩'];
+const RIDES = [['bus', '🚌'], ['cab', '🚕'], ['train', '🚆'], ['plane', '✈️'], ['run', ''], ['pogo', ''], ['bike', '🚲'], ['skate', '🛹']];
+const MOOD_S = 1.4, RIDE_S = 3.2;
 /** 12×14 px walker facing right: head, body, pack on his back, two legs that swing (CSS), a trekking pole. */
-const hiker = () => el('div', { className: 'hm-hiker', 'aria-hidden': 'true' }, [svg('svg', { viewBox: '0 0 12 14', width: 12, height: 14 }, [
+const hiker = () => el('div', { className: 'hm-hiker', 'aria-hidden': 'true' }, [el('div', { className: 'hk' }, [svg('svg', { viewBox: '0 0 12 14', width: 12, height: 14 }, [
   svg('rect', { class: 'pack', x: 1.6, y: 4.2, width: 3, height: 4.6, rx: 0.8 }),
   svg('circle', { cx: 6.4, cy: 2.4, r: 1.6 }),
   svg('path', { class: 'bd', d: 'M6.2,4.2 L6,9' }),
   svg('path', { class: 'pole', d: 'M6.3,5.4 L8.4,7.2 L9.6,13.4' }),
-  svg('path', { class: 'leg l1', d: 'M6,9 L6,13.4' }), svg('path', { class: 'leg l2', d: 'M6,9 L6,13.4' })])]);
+  svg('path', { class: 'leg l1', d: 'M6,9 L6,13.4' }), svg('path', { class: 'leg l2', d: 'M6,9 L6,13.4' })]), el('i', { className: 'sweat', text: '💧' })])]);
 /** Ridge height (drawing units) at x, from the polyline the trace was drawn with. */
 const ridgeY = (Q, x) => { if (x <= Q[0][0]) return Q[0][1];
   for (let i = 1; i < Q.length; i++) if (x <= Q[i][0]) { const [x0, y0] = Q[i - 1], [x1, y1] = Q[i]; return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0 || 1); }
   return Q[Q.length - 1][1]; };
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
 function placeHikers(now) {
+  const still = reduced();
   for (let i = HIKERS.length - 1; i >= 0; i--) {
     const H = HIKERS[i]; if (!H.box.isConnected) { HIKERS.splice(i, 1); continue; }
     const r = H.box.getBoundingClientRect(); if (!r.width) continue;
-    const span = H.live * BEAT, t = reduced() ? 1 - 0.5 / H.live : ((now / 1000) % span) / span, x = t * H.live * H.U;   // reduced motion: stand mid latest day
-    const px = (x / H.VW) * r.width, py = (ridgeY(H.Q, x) / WH) * r.height;
-    H.h.style.transform = `translate(${(px - 6).toFixed(1)}px, ${(py - 14).toFixed(1)}px)`;
-    H.h.classList.toggle('still', reduced());
+    const W = H.live * H.U, toPx = (x) => (x / H.VW) * r.width, yPx = (x) => (ridgeY(H.Q, x) / FH) * r.height;
+    const at = (x, dy = 0, flip = false) => { H.h.style.transform = `translate(${(toPx(x) - 6).toFixed(1)}px, ${(yPx(x) - 13.5 + dy).toFixed(1)}px)`; H.h.classList.toggle('flip', flip); };
+    let el2 = (now - H.t0) / 1000;
+    if (still) { at(W - H.U / 2); H.h.className = 'hm-hiker still'; continue; }
+    if (H.st === 'walk' && el2 >= H.live * BEAT) { H.st = 'mood'; H.t0 = now; el2 = 0; H.mood.textContent = pick(MOODS); H.mood.style.transform = `translate(${(toPx(W) - 8).toFixed(1)}px, ${(yPx(W) - 24).toFixed(1)}px)`; H.mood.classList.add('on'); }
+    if (H.st === 'mood' && el2 >= MOOD_S) { H.st = 'ride'; H.t0 = now; el2 = 0; H.mood.classList.remove('on'); H.mode = pick(RIDES); H.ride.textContent = H.mode[1]; }
+    if (H.st === 'ride' && el2 >= RIDE_S) { H.st = 'walk'; H.t0 = now; el2 = 0; H.ride.className = 'hm-ride'; }
+    if (H.st === 'walk') {
+      const x = (el2 / (H.live * BEAT)) * W, dx = H.U * 0.06, slope = (yPx(x - dx) - yPx(x + dx)) / Math.max(1, toPx(2 * dx));   // + = uphill, px per px
+      H.h.className = 'hm-hiker' + (slope > 0.35 ? ' climb' : slope < -0.35 ? ' down' : ''); at(x);
+    } else if (H.st === 'mood') { H.h.className = 'hm-hiker rest'; at(W); }
+    else {
+      const k = el2 / RIDE_S, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, x = W * (1 - e), m = H.mode[0];   // ease in and out, right to left
+      if (m === 'run' || m === 'pogo') { H.h.className = 'hm-hiker ' + m; at(x, m === 'pogo' ? -Math.abs(Math.sin(k * Math.PI * 9)) * 9 : 0, true); }
+      else { H.h.className = 'hm-hiker gone';
+        const y = m === 'plane' ? -14 - Math.sin(k * Math.PI) * 10 : r.height - 13;
+        H.ride.className = 'hm-ride on ' + m; H.ride.style.transform = `translate(${(toPx(x) - 8).toFixed(1)}px, ${y.toFixed(1)}px)`; }
+    }
   }
-  if (HIKERS.length && !reduced()) hikeRAF = requestAnimationFrame(placeHikers); else hikeRAF = 0;
+  if (HIKERS.length && !still) hikeRAF = requestAnimationFrame(placeHikers); else hikeRAF = 0;
 }
 function startHikers() { if (!hikeRAF) hikeRAF = requestAnimationFrame(placeHikers); }
 

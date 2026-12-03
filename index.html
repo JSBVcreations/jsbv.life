@@ -438,7 +438,9 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .hm-np { position: absolute; left: calc(100% + 4px); top: 50%; transform: translateY(-50%); background: rgba(7,6,15,.88); padding: 1px 7px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); max-width: 60vw; overflow: hidden; text-overflow: ellipsis; font: 400 9px var(--f-data); letter-spacing: 0; text-transform: none; color: var(--dim); white-space: nowrap; pointer-events: none; z-index: 2; }
 .hm-wavebox { grid-column: 2 / span var(--n); position: relative; height: 16px; min-width: 0; }
 .hm-wavebox .hm-wave { width: 100%; height: 100%; }
-.hm-hiker { position: absolute; left: 0; top: 0; width: 12px; height: 14px; pointer-events: none; will-change: transform; filter: drop-shadow(0 0 2px var(--c)); }
+.hm-wavebox.ridge { height: 24px; margin-top: -8px; }
+.hm-hiker { position: absolute; left: 0; top: 0; width: 12px; height: 14px; pointer-events: none; will-change: transform; filter: drop-shadow(0 0 2px var(--c)); z-index: 1; }
+.hm-hiker .hk { position: relative; transition: transform .25s; transform-origin: 6px 13px; }
 .hm-hiker svg { display: block; overflow: visible; }
 .hm-hiker circle { fill: var(--ink); }
 .hm-hiker .pack { fill: var(--climb); }
@@ -446,7 +448,26 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .hm-hiker .pole { stroke: var(--dim); stroke-width: .8; }
 .hm-hiker .leg { transform-origin: 6px 9px; animation: hm-step .7s ease-in-out infinite alternate; }
 .hm-hiker .l2 { animation-direction: alternate-reverse; }
+.hm-hiker .sweat { position: absolute; left: 9px; top: -5px; font-size: 6px; font-style: normal; opacity: 0; }
 @keyframes hm-step { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+@keyframes hm-drip { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(2px, 6px); } }
+@keyframes hm-huff { from { transform: rotate(18deg) translateY(0); } to { transform: rotate(22deg) translateY(.6px); } }
+.hm-hiker.climb .hk { animation: hm-huff .5s ease-in-out infinite alternate; }
+.hm-hiker.climb .leg { animation-duration: 1.15s; }
+.hm-hiker.climb .sweat { animation: hm-drip 1s ease-in infinite; }
+.hm-hiker.down .hk { transform: rotate(-10deg); }
+.hm-hiker.down .leg { animation-duration: .35s; }
+.hm-hiker.rest .leg { animation: none; }
+.hm-hiker.flip .hk { transform: scaleX(-1); }
+.hm-hiker.run .leg { animation-duration: .18s; }
+.hm-hiker.run .hk { transform: scaleX(-1) rotate(12deg); }
+.hm-hiker.pogo .leg { animation: none; }
+.hm-hiker.pogo .hk::after { content: ''; position: absolute; left: 5px; top: 13px; width: 2px; height: 7px; background: var(--climb); border-radius: 1px; }
+.hm-hiker.gone { opacity: 0; }
+.hm-ride, .hm-mood { position: absolute; left: 0; top: 0; pointer-events: none; font-size: 13px; line-height: 1; opacity: 0; transition: opacity .2s; will-change: transform; }
+.hm-ride.on, .hm-mood.on { opacity: 1; }
+.hm-ride.plane { rotate: -135deg; font-size: 11px; }
+.hm-mood { font-size: 12px; filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
 .hm-hiker.still .leg { animation: none; }
 .hm-wave { width: 100%; height: 16px; overflow: visible; display: block; }
 .hm-wave .tr { fill: none; stroke: color-mix(in srgb, var(--c) 55%, transparent); stroke-width: 1; stroke-linejoin: round; }
