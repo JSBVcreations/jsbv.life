@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-page="status">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STATUS//BOARD · JSBV.LIFE</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#07060f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JSBV.LIFE">
+<meta property="og:title" content="STATUS//BOARD · JSBV.LIFE">
+<meta property="og:description" content="Every project, its status, last activity and next steps.">
+<meta property="og:url" content="https://jsbv.life/status/">
+<meta property="og:image" content="https://jsbv.life/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="Every project, its status, last activity and next steps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/theme.css">
+<link rel="modulepreload" href="../assets/core.js">
+<style>
+/* Project status tracker. Data: status/data/projects.json (hand-edited, or replaced by the Claude inventory; schema in its "how").
+   Tabs: Board (columns by status), Table (sortable). Category + status filters are shared by both tabs and kept per browser. */
+.ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ctl .lbl { font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); min-width: 74px; }
+.ctl button { font: 600 var(--s-0) var(--f-data); letter-spacing: 0.06em; color: var(--dim); background: none; border: 1px solid var(--grid); border-radius: 999px; padding: 6px 11px; cursor: pointer; min-height: 32px; display: inline-flex; gap: 6px; align-items: center; }
+.ctl button i { width: 8px; height: 8px; border-radius: 50%; background: var(--kc); box-shadow: 0 0 6px var(--kc); }
+.ctl button[aria-pressed="true"] { color: var(--hot); border-color: var(--kc, var(--violet)); background: color-mix(in srgb, var(--kc, var(--violet)) 16%, transparent); }
+.ctl button small { color: var(--dim); font-weight: 400; }
+.ctl input[type="text"] { font: 400 var(--s-0) var(--f-data); color: var(--ink); padding: 7px 10px; min-width: 0; flex: 1 1 160px; max-width: 280px; }
+.filters { display: grid; gap: 8px; }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+.col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.col h3 { margin: 0; font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--kc); display: flex; justify-content: space-between; border-bottom: 1px solid var(--grid); padding-bottom: 6px; }
+.col h3 span { color: var(--dim); font-family: var(--f-data); }
+.pj { padding: 12px 12px 10px; display: grid; gap: 6px; box-shadow: var(--lift), inset 3px 0 0 var(--cc); min-width: 0; }
+.pj .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.pj b { font: 600 var(--s-1) var(--f-ui); color: var(--hot); overflow-wrap: anywhere; }
+.pj b a { color: inherit; text-decoration: none; border-bottom: 1px dotted var(--dim); }
+.pj b a:hover { color: var(--cc); }
+.pj .age { font: 400 var(--s-0) var(--f-data); color: var(--dim); white-space: nowrap; }
+.pj .age.stale { color: var(--climb); }
+.pj .cat { font: 600 0.6875rem var(--f-data); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cc); }
+.pj ol { margin: 0; padding-left: 1.2em; font: 400 var(--s-0)/1.45 var(--f-data); color: var(--ink); }
+.empty { color: var(--dim); font: 400 var(--s-0) var(--f-data); padding: 8px 0; }
+th, td { text-align: left; }
+th button { all: unset; cursor: pointer; }
+th button:hover, th button[aria-sort] { color: var(--hot); }
+td.steps { white-space: normal; min-width: 220px; color: var(--ink); }
+td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--kc); }
+td a { color: var(--step); }
+.sample { border: 1px dashed var(--climb); color: var(--climb); border-radius: var(--r-sm); padding: 8px 12px; font: 400 var(--s-0) var(--f-data); }
+</style>
+<body>
+<div class="wrap">
+  <header>
+    <nav class="site" data-here="data" data-crumb="STATUS//BOARD"></nav>
+    <h1 style="margin-top:14px">STATUS<span>//BOARD</span></h1>
+  </header>
+  <p class="note" id="err" hidden>Data failed to load.</p>
+  <p class="sample" id="sample" hidden>Sample rows until the Claude inventory lands.</p>
+  <div class="readout" id="readout"></div>
+  <div class="filters">
+    <div class="ctl" id="f-cat" role="group" aria-label="Category"></div>
+    <div class="ctl" id="f-status" role="group" aria-label="Status"></div>
+    <div class="ctl"><span class="lbl">Find</span><input type="text" id="f-q" placeholder="name or next step" aria-label="Search projects"></div>
+  </div>
+  <nav class="ptabs" data-default="board" aria-label="Sections of STATUS//BOARD">
+    <a href="#board" data-tab="board">Board</a>
+    <a href="#table" data-tab="table" data-alias="list">Table</a>
+  </nav>
+  <section data-tab="board">
+    <h2>By status</h2>
+    <div class="board" id="board"></div>
+  </section>
+  <section data-tab="table">
+    <h2>Every project</h2>
+    <div class="scroll"><table id="tbl"></table></div>
+  </section>
+  <footer id="foot">status/data/projects.json</footer>
+</div>
+<script src="../assets/site.js"></script>
+<script type="module">
+import { $, el, epochDay, dateLabel, loadJSON } from '../assets/core.js';
+
+const CATS = [
+  ['websites', 'Websites', '#3ff0ff'], ['business', 'Business', '#ffb347'], ['pct', 'PCT', '#b6ff5c'],
+  ['mental-health', 'Mental health', '#ff6fd8'], ['habits', 'Habits', '#9b7bff'], ['creative', 'Creative', '#ff3fb4'], ['other', 'Other', '#8a84b8'],
+];
+const STATUSES = [
+  ['active', 'Active', '#b6ff5c'], ['blocked', 'Blocked', '#ff4d6d'], ['paused', 'Paused', '#ffb347'], ['idea', 'Idea', '#9b7bff'], ['done', 'Done', '#8a84b8'],
+];
+const catOf = Object.fromEntries(CATS.map((c) => [c[0], c])), stOf = Object.fromEntries(STATUSES.map((s) => [s[0], s]));
+const today = Math.floor(Date.now() / 864e5);
+
+const D = await loadJSON('data/projects.json', { optional: true });
+if (!D || !Array.isArray(D.items)) { $('#err').hidden = false; SiteTabs.start(); throw new Error('status/data/projects.json did not load'); }
+$('#sample').hidden = !D.sample;
+if (D.updated) $('#foot').textContent = `status/data/projects.json · updated ${dateLabel(D.updated)}`;
+
+// Rows: unknown category/status fall back to other/idea so a new value never hides a project. Private rows never render.
+const P = D.items.filter((p) => p && p.name && !p.private).map((p) => ({
+  ...p, category: catOf[p.category] ? p.category : 'other', status: stOf[p.status] ? p.status : 'idea',
+  age: p.last_activity ? today - epochDay(p.last_activity) : null, next_steps: (p.next_steps || []).filter(Boolean).slice(0, 3),
+}));
+
+// Filters, remembered per browser (storage can be blocked: the page works without it).
+const KEY = 'jsbv.status.filters';
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { saved = {}; }
+const V = {
+  cat: new Set((saved.cat || []).filter((k) => catOf[k])), st: new Set((saved.st || []).filter((k) => stOf[k])), q: '',
+  sort: 'last_activity', dir: -1,
+};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cat: [...V.cat], st: [...V.st] })); } catch { /* private window */ } };
+
+function chips(host, label, opts, set, key) {
+  const count = (k) => P.filter((p) => p[key] === k).length;
+  const all = el('button', { type: 'button', 'aria-pressed': String(!set.size) }, ['All']);
+  all.addEventListener('click', () => { set.clear(); save(); paint(); });
+  host.replaceChildren(el('span', { className: 'lbl', text: label }), all, ...opts.filter(([k]) => count(k)).map(([k, l, c]) => {
+    const b = el('button', { type: 'button', 'aria-pressed': String(set.has(k)) }, [el('i'), l, el('small', { text: String(count(k)) })]);
+    b.style.setProperty('--kc', c);
+    b.addEventListener('click', () => { set.has(k) ? set.delete(k) : set.add(k); save(); paint(); });
+    return b;
+  }));
+}
+
+const shown = () => {
+  const q = V.q.trim().toLowerCase();
+  return P.filter((p) => (!V.cat.size || V.cat.has(p.category)) && (!V.st.size || V.st.has(p.status))
+    && (!q || `${p.name} ${p.next_steps.join(' ')}`.toLowerCase().includes(q)));
+};
+const isUrl = (s) => /^https?:\/\//.test(s);
+const linkTo = (p, text) => p.link ? el('a', { href: isUrl(p.link) ? p.link : '../' + p.link.replace(/^\//, ''), text, ...(isUrl(p.link) ? { target: '_blank', rel: 'noopener' } : {}) }) : text;
+const ageText = (a) => a == null ? '—' : a <= 0 ? 'today' : a < 14 ? `${a}d ago` : a < 90 ? `${Math.round(a / 7)}w ago` : `${Math.round(a / 30.4)}mo ago`;
+
+function readout(rows) {
+  const n = (s) => rows.filter((p) => p.status === s).length;
+  const stale = rows.filter((p) => p.status === 'active' && p.age != null && p.age > 30).length;
+  $('#readout').replaceChildren(
+    el('div', {}, [el('span', { text: 'Projects' }), el('strong', { text: String(rows.length) })]),
+    ...STATUSES.filter(([k]) => n(k)).map(([k, l, c]) => el('div', {}, [el('span', { text: l }), el('strong', { text: String(n(k)), style: `color:${c}` })])),
+    el('div', {}, [el('span', { text: 'Active, quiet 30d+' }), el('strong', { text: String(stale), style: stale ? 'color:var(--climb)' : '' })]),
+  );
+}
+
+function card(p) {
+  const [, cl, cc] = catOf[p.category];
+  const n = el('article', { className: 'pj' }, [
+    el('div', { className: 'top' }, [el('b', {}, [linkTo(p, p.name)]), el('span', { className: 'age' + (p.status === 'active' && p.age > 30 ? ' stale' : ''), text: ageText(p.age), title: p.last_activity || '' })]),
+    el('span', { className: 'cat', text: cl }),
+    p.next_steps.length ? el('ol', {}, p.next_steps.map((s) => el('li', { text: s }))) : null,
+  ]);
+  n.style.setProperty('--cc', cc);
+  return n;
+}
+
+function board(rows) {
+  const cols = (V.st.size ? STATUSES.filter(([k]) => V.st.has(k)) : STATUSES).map(([k, l, c]) => {
+    const xs = rows.filter((p) => p.status === k).sort((a, b) => (a.age ?? 1e9) - (b.age ?? 1e9));
+    const col = el('div', { className: 'col' }, [el('h3', {}, [l, el('span', { text: String(xs.length) })]), ...(xs.length ? xs.map(card) : [el('div', { className: 'empty', text: '—' })])]);
+    col.style.setProperty('--kc', c);
+    return col;
+  });
+  $('#board').replaceChildren(...cols);
+}
+
+const COLS = [['name', 'Project'], ['category', 'Category'], ['status', 'Status'], ['last_activity', 'Last activity'], ['next_steps', 'Next steps']];
+function table(rows) {
+  const k = V.sort, ord = (p) => k === 'status' ? STATUSES.findIndex((s) => s[0] === p.status) : k === 'category' ? CATS.findIndex((c) => c[0] === p.category) : k === 'next_steps' ? p.next_steps.length : (p[k] || '');
+  rows = [...rows].sort((a, b) => { const x = ord(a), y = ord(b); return (x < y ? -1 : x > y ? 1 : 0) * V.dir || a.name.localeCompare(b.name); });
+  const head = el('tr', {}, COLS.map(([key, l]) => {
+    const b = el('button', { type: 'button', text: l + (V.sort === key ? (V.dir > 0 ? ' ↑' : ' ↓') : '') });
+    if (V.sort === key) b.setAttribute('aria-sort', V.dir > 0 ? 'ascending' : 'descending');
+    b.addEventListener('click', () => { V.dir = V.sort === key ? -V.dir : (key === 'last_activity' ? -1 : 1); V.sort = key; table(shown()); });
+    return el('th', { scope: 'col' }, [b]);
+  }));
+  const dot = (l, c) => { const s = el('span', {}, [el('i', { className: 'dot' }), l]); s.style.setProperty('--kc', c); return s; };
+  const body = rows.map((p) => el('tr', {}, [
+    el('td', {}, [linkTo(p, p.name)]), el('td', {}, [dot(catOf[p.category][1], catOf[p.category][2])]), el('td', {}, [dot(stOf[p.status][1], stOf[p.status][2])]),
+    el('td', { text: p.last_activity ? `${dateLabel(p.last_activity)} · ${ageText(p.age)}` : '—' }), el('td', { className: 'steps', text: p.next_steps.join(' · ') || '—' }),
+  ]));
+  $('#tbl').replaceChildren(el('thead', {}, [head]), el('tbody', {}, body.length ? body : [el('tr', {}, [el('td', { colSpan: 5, className: 'empty', text: 'No projects match.' })])]));
+}
+
+function paint() {
+  chips($('#f-cat'), 'Category', CATS, V.cat, 'category');
+  chips($('#f-status'), 'Status', STATUSES, V.st, 'status');
+  const rows = shown();
+  readout(rows); board(rows); table(rows);
+}
+$('#f-q').addEventListener('input', (e) => { V.q = e.target.value; const r = shown(); readout(r); board(r); table(r); });
+paint();
+SiteTabs.start();
+</script>

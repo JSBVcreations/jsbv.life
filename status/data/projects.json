@@ -1,0 +1,15 @@
+{
+  "how": "STATUS//BOARD data (status/index.html). Hand-edited or replaced by the Claude inventory. One row per project. category: websites | business | pct | mental-health | habits | creative | other. status: active | paused | blocked | idea | done. last_activity: YYYY-MM-DD. link: a URL or a site path, or null. next_steps: up to 3 short lines. THIS REPO IS PUBLIC: a row marked \"private\": true is refused by scripts/check_public.py, so keep private rows out of this file.",
+  "updated": "2026-12-04",
+  "sample": true,
+  "items": [
+    { "id": "jsbv-life", "name": "jsbv.life", "category": "websites", "status": "active", "last_activity": "2026-12-03", "link": "https://github.com/JSBVcreations/jsbv.life", "next_steps": ["Ship STATUS//BOARD", "Fill it from the Claude inventory", "Add the priority heatmap tab"] },
+    { "id": "jamesbrownv-com", "name": "jamesbrownv.com", "category": "websites", "status": "paused", "last_activity": "2025-06-11", "link": "https://github.com/JSBVcreations/jamesbrownv.com", "next_steps": ["Decide: fold into jsbv.life or refresh"] },
+    { "id": "pct-prep", "name": "PCT//PREP training", "category": "pct", "status": "active", "last_activity": "2026-12-03", "link": "pct-training/", "next_steps": ["Hit this week's mileage target", "Weekly pack-weight check"] },
+    { "id": "pct-gear", "name": "PCT gear list", "category": "pct", "status": "idea", "last_activity": "2026-11-20", "link": null, "next_steps": ["List the big three", "Price the gaps"] },
+    { "id": "word-count", "name": "WORD//COUNT writing habit", "category": "creative", "status": "active", "last_activity": "2026-11-23", "link": "writing/", "next_steps": ["10,000 words a week"] },
+    { "id": "photo-sort", "name": "PHOTO//SORT library cleanup", "category": "creative", "status": "paused", "last_activity": "2026-10-01", "link": "photo-library/", "next_steps": ["Resume the worklog"] },
+    { "id": "iron-log", "name": "IRON//LOG lifting", "category": "habits", "status": "active", "last_activity": "2026-11-20", "link": "fitness/", "next_steps": ["Pull the whiteboard sheet"] },
+    { "id": "claude-map", "name": "Claude meta-analysis map", "category": "other", "status": "active", "last_activity": "2026-12-04", "link": null, "next_steps": ["Finish the inventory", "Run the burn plan"] }
+  ]
+}

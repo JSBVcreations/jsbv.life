@@ -149,7 +149,22 @@ def check_public(files=None):
     for f in files or public_files():
         if not any(fnmatch.fnmatch(f, s) for s in skip):
             c.file(f)
+        if f == STATUS_FILE:
+            c.out.extend(status_private(f))
     return c.out
+
+
+STATUS_FILE = 'status/data/projects.json'
+
+
+def status_private(f):
+    """STATUS//BOARD rows marked "private": true must never be committed (the page hides them, but the repo is public)."""
+    try:
+        items = json.load(open(repo(*f.split('/')), encoding='utf-8')).get('items', [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [{'file': f, 'where': f"items[{i}] {p.get('id', '')}", 'kind': 'private status row', 'sha': ''}
+            for i, p in enumerate(items) if isinstance(p, dict) and p.get('private')]
 
 
 def report(problems, limit=40):
