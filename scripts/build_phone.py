@@ -438,15 +438,26 @@ pub = {
 # privacy gate: nothing that looks like a number, a name from the log, or a city may leave
 blob = json.dumps(pub, ensure_ascii=False)
 bad = set()
+word_in_blob = lambda w: re.search(r'(?<![A-Za-z])' + re.escape(w) + r'(?![A-Za-z])', blob)
+# Only the alias generator's own words are exempt (a contact called Robin vs the alias "Sweet Robin"). Exempting every word
+# of the published aliases let a hand-edited alias carry a real name ("Quintessa Otter") straight through the gate.
+GENERATED = {w for _, _, adj in VIBES.values() for w in adj} | set(NOUNS) | {'Others', 'others'}
 for n, rec, s in people:
     if n.startswith('email:'): n = n[6:].split('@')[0]
     if len(n) >= 5 and n in blob: bad.add('number')
 for x in log:
     for tok in re.split(r'[\s.]+', x['who']):
-        if len(tok) >= 3 and re.search(r'(?<![A-Za-z])' + re.escape(tok) + r'(?![A-Za-z])', blob) and tok not in {a for p in parts for a in p['alias'].split()} | {'Others', 'others'}:
+        if len(tok) >= 3 and tok not in GENERATED and word_in_blob(tok):
             bad.add('name:' + tok)
+# AT&T's Location is "City, ST": the whole value, and the city on its own as written, Title Case or CAPITALS.
+places = set()
 for e in events:
-    if e['loc'] and e['loc'] in blob: bad.add('location')
+    loc = (e['loc'] or '').strip()
+    if not loc: continue
+    places.add(loc)
+    city = loc.split(',')[0].strip()
+    if len(city) >= 3: places |= {city, city.title(), city.upper()}
+if any(p not in GENERATED and (p in blob if ',' in p else word_in_blob(p)) for p in places): bad.add('location')
 if re.search(r'\d{3}[.\-]\d{3}[.\-]\d{4}', blob): bad.add('number pattern')
 if bad: sys.exit(f'PRIVACY GATE: refusing to write public files ({", ".join(sorted(bad))[:200]})')
 
