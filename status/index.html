@@ -20,7 +20,7 @@
 <link rel="modulepreload" href="../assets/core.js">
 <style>
 /* Project status tracker. Data: status/data/projects.json (hand-edited, or replaced by the Claude inventory; schema in its "how").
-   Tabs: Board (columns by status), Table (sortable). Category + status filters are shared by both tabs and kept per browser. */
+   Tabs: Board (columns by status), Table (sortable), Heatmap (urgency × importance from each row's urgency/importance, 1–5). Category + status filters are shared by both tabs and kept per browser. */
 .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ctl .lbl { font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); min-width: 74px; }
 .ctl button { font: 600 var(--s-0) var(--f-data); letter-spacing: 0.06em; color: var(--dim); background: none; border: 1px solid var(--grid); border-radius: 999px; padding: 6px 11px; cursor: pointer; min-height: 32px; display: inline-flex; gap: 6px; align-items: center; }
@@ -49,6 +49,20 @@ th button:hover, th button[aria-sort] { color: var(--hot); }
 td.steps { white-space: normal; min-width: 220px; color: var(--ink); }
 td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--kc); }
 td a { color: var(--step); }
+.hm { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; }
+.hm .yl { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.hm .xl { grid-column: 2; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); text-align: center; font: 400 var(--s-0) var(--f-data); color: var(--dim); }
+.hm .xt { grid-column: 2; text-align: center; font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.hgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.hcell { position: relative; min-height: 84px; padding: 6px; border-radius: var(--r-sm); border: 1px solid var(--grid); background: color-mix(in srgb, var(--hc) var(--ha), var(--panel)); display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; }
+.hcell > small { position: absolute; right: 6px; bottom: 3px; font: 400 0.6875rem var(--f-data); color: var(--dim); }
+.hchip { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; max-width: 100%; font: 600 0.75rem/1.3 var(--f-data); color: var(--hot); background: var(--void, #07060f); border: 1px solid var(--cc); border-radius: 999px; padding: 2px 8px 2px 3px; text-decoration: none; }
+.hchip i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--cc); color: #07060f; display: grid; place-items: center; font-style: normal; font-size: 0.6875rem; }
+.hchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hrank { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 16px; }
+.hrank .pj .sc { font: 600 var(--s-0) var(--f-data); color: var(--cc); white-space: nowrap; }
+.hrank .pj p { margin: 0; font: 400 var(--s-0)/1.45 var(--f-data); color: var(--dim); }
+@media (max-width: 640px) { .hchip span { display: none; } .hchip { padding: 2px; } .hcell { min-height: 60px; } }
 .sample { border: 1px dashed var(--climb); color: var(--climb); border-radius: var(--r-sm); padding: 8px 12px; font: 400 var(--s-0) var(--f-data); }
 </style>
 <body>
@@ -68,6 +82,7 @@ td a { color: var(--step); }
   <nav class="ptabs" data-default="board" aria-label="Sections of STATUS//BOARD">
     <a href="#board" data-tab="board">Board</a>
     <a href="#table" data-tab="table" data-alias="list">Table</a>
+    <a href="#heatmap" data-tab="heatmap" data-alias="priorities">Heatmap</a>
   </nav>
   <section data-tab="board">
     <h2>By status</h2>
@@ -76,6 +91,16 @@ td a { color: var(--step); }
   <section data-tab="table">
     <h2>Every project</h2>
     <div class="scroll"><table id="tbl"></table></div>
+  </section>
+  <section data-tab="heatmap" id="hm-sec">
+    <h2>Urgency × importance</h2>
+    <div class="hm">
+      <div class="yl">Urgency →</div>
+      <div class="hgrid" id="hgrid" role="list"></div>
+      <div class="xl"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+      <div class="xt">Importance →</div>
+    </div>
+    <div class="hrank" id="hrank"></div>
   </section>
   <footer id="foot">status/data/projects.json</footer>
 </div>
@@ -98,10 +123,12 @@ if (!D || !Array.isArray(D.items)) { $('#err').hidden = false; SiteTabs.start();
 $('#sample').hidden = !D.sample;
 if (D.updated) $('#foot').textContent = `status/data/projects.json · updated ${dateLabel(D.updated)}`;
 
+const lvl = (v) => Number.isInteger(v) && v >= 1 && v <= 5 ? v : null;
 // Rows: unknown category/status fall back to other/idea so a new value never hides a project. Private rows never render.
 const P = D.items.filter((p) => p && p.name && !p.private).map((p) => ({
   ...p, category: catOf[p.category] ? p.category : 'other', status: stOf[p.status] ? p.status : 'idea',
-  age: p.last_activity ? today - epochDay(p.last_activity) : null, next_steps: (p.next_steps || []).filter(Boolean).slice(0, 3),
+  age: p.last_activity ? today - epochDay(p.last_activity) : null,
+  urgency: lvl(p.urgency), importance: lvl(p.importance), next_steps: (p.next_steps || []).filter(Boolean).slice(0, 3),
 }));
 
 // Filters, remembered per browser (storage can be blocked: the page works without it).
@@ -183,13 +210,44 @@ function table(rows) {
   $('#tbl').replaceChildren(el('thead', {}, [head]), el('tbody', {}, body.length ? body : [el('tr', {}, [el('td', { colSpan: 5, className: 'empty', text: 'No projects match.' })])]));
 }
 
+// Heatmap: rank = score (urgency × importance), then urgency, then name, over every scored row so ranks stay put when filtering.
+const scored = P.filter((p) => p.urgency && p.importance).sort((a, b) => b.urgency * b.importance - a.urgency * a.importance || b.urgency - a.urgency || a.name.localeCompare(b.name));
+const rankOf = new Map(scored.map((p, i) => [p.id, i + 1]));
+if (!scored.length) for (const n of document.querySelectorAll('[data-tab="heatmap"]')) n.dataset.off = '1';
+const HEAT = ['#1f1a3d', '#9b7bff', '#3ff0ff', '#b6ff5c', '#ffb347', '#ff4d6d'];
+const heatOf = (s) => HEAT[s >= 20 ? 5 : s >= 15 ? 4 : s >= 10 ? 3 : s >= 6 ? 2 : s >= 3 ? 1 : 0];
+function heatmap(rows) {
+  const on = new Set(rows.map((p) => p.id)), xs = scored.filter((p) => on.has(p.id));
+  const chip = (p) => { const a = el('button', { type: 'button', className: 'hchip', title: `${rankOf.get(p.id)}. ${p.name}`, 'aria-label': `${rankOf.get(p.id)}. ${p.name}` }, [el('i', { text: String(rankOf.get(p.id)) }), el('span', { text: p.name.replace(/ \(.*$/, '') })]);
+    a.style.setProperty('--cc', catOf[p.category][2]);
+    a.addEventListener('click', () => document.getElementById(`hm-${p.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    return a; };
+  const cells = [];
+  for (let u = 5; u >= 1; u--) for (let im = 1; im <= 5; im++) {
+    const s = u * im, c = el('div', { className: 'hcell', role: 'listitem', title: `Urgency ${u} · importance ${im}` }, [...xs.filter((p) => p.urgency === u && p.importance === im).map(chip), el('small', { text: String(s) })]);
+    c.style.setProperty('--hc', heatOf(s)); c.style.setProperty('--ha', `${Math.round(8 + s * 1.4)}%`);
+    cells.push(c);
+  }
+  $('#hgrid').replaceChildren(...cells);
+  $('#hrank').replaceChildren(...(xs.length ? xs.map((p) => {
+    const n = el('article', { className: 'pj', id: `hm-${p.id}` }, [
+      el('div', { className: 'top' }, [el('b', {}, [`${rankOf.get(p.id)}. `, linkTo(p, p.name)]), el('span', { className: 'sc', text: `${p.urgency * p.importance} · U${p.urgency} × I${p.importance}` })]),
+      el('span', { className: 'cat', text: catOf[p.category][1] }),
+      p.why ? el('p', { text: p.why }) : null,
+      p.next_steps.length ? el('ol', {}, p.next_steps.map((s) => el('li', { text: s }))) : null,
+    ]);
+    n.style.setProperty('--cc', catOf[p.category][2]);
+    return n;
+  }) : [el('div', { className: 'empty', text: 'No projects match.' })]));
+}
+
 function paint() {
   chips($('#f-cat'), 'Category', CATS, V.cat, 'category');
   chips($('#f-status'), 'Status', STATUSES, V.st, 'status');
   const rows = shown();
-  readout(rows); board(rows); table(rows);
+  readout(rows); board(rows); table(rows); heatmap(rows);
 }
-$('#f-q').addEventListener('input', (e) => { V.q = e.target.value; const r = shown(); readout(r); board(r); table(r); });
+$('#f-q').addEventListener('input', (e) => { V.q = e.target.value; const r = shown(); readout(r); board(r); table(r); heatmap(r); });
 paint();
 SiteTabs.start();
 </script>

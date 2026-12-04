@@ -70,7 +70,7 @@
     ['TIME//LINES · After', 'data', 'timelines/#after'], ['TIME//LINES · Map', 'data', 'timelines/#map'],
     ['SKY//LOG · Wheel', 'data', 'sky/', 'planets houses moon live sky wheel'],
     ['SKY//LOG · Chart', 'data', 'astro/#chart', 'natal transits star log'], ['SKY//LOG · Now', 'data', 'astro/#now', 'star log'], ['SKY//LOG · Timeline', 'data', 'astro/#timeline', 'star log'],
-    ['STATUS//BOARD · Board', 'data', 'status/#board', 'projects tracker status next steps kanban'], ['STATUS//BOARD · Table', 'data', 'status/#table', 'projects tracker list'],
+    ['STATUS//BOARD · Board', 'data', 'status/#board', 'projects tracker status next steps kanban'], ['STATUS//BOARD · Table', 'data', 'status/#table', 'projects tracker list'], ['STATUS//BOARD · Heatmap', 'data', 'status/#heatmap', 'priorities urgency importance next steps'],
     ['SKY//LOG · Periods', 'data', 'astro/#periods', 'star log'], ['SKY//LOG · Lens', 'data', 'astro/#lens', 'lunar phase retrograde star log'], ['SKY//LOG · Sky table', 'data', 'astro/#sky', 'star log'],
   ];
 
