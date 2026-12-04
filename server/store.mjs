@@ -4,8 +4,10 @@
    rl:<kind>:<ip> (rate-limit counters). Nothing here is ever committed: the repo is public, the data lives only in Redis. */
 // The integration can add a custom prefix (e.g. STORAGE_KV_REST_API_URL), so match on the ending too.
 const pick = (...ends) => { for (const e of ends) { if (process.env[e]) return process.env[e]; const k = Object.keys(process.env).find((x) => x.endsWith('_' + e) && process.env[x]); if (k) return process.env[k]; } return undefined; };
-const URL_ = pick('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL');
-const TOKEN = pick('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN');
+// Last resort: an Upstash rediss://default:TOKEN@host:6379 URL (REDIS_URL / KV_URL) also gives the REST endpoint: https://host + TOKEN.
+const tcp = (() => { try { const u = new URL(pick('KV_URL', 'REDIS_URL', 'UPSTASH_REDIS_URL') || ''); return u.hostname.endsWith('upstash.io') && u.password ? { url: `https://${u.hostname}`, token: decodeURIComponent(u.password) } : null; } catch { return null; } })();
+const URL_ = pick('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL') || tcp?.url;
+const TOKEN = pick('KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_TOKEN') || tcp?.token;
 
 export const storeReady = () => !!(URL_ && TOKEN);
 /** What's missing, for the account page: names only, never values. */
