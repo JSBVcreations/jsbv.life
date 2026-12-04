@@ -443,16 +443,23 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .hm-hiker .hk { position: relative; transition: transform .25s; transform-origin: 6px 13px; }
 .hm-hiker svg { display: block; overflow: visible; }
 .hm-hiker circle { fill: var(--ink); }
-.hm-hiker .pack { fill: var(--climb); }
+.hm-hiker .arm { stroke-width: 1; }
 .hm-hiker path { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-.hm-hiker .pole { stroke: var(--dim); stroke-width: .8; }
+.hm-hiker:not(.push):not(.rest) .arm, .hm-hiker.flip .arm { display: none; }
+.hm-hiker.rest .arm { transform: rotate(60deg); transform-origin: 6.2px 5.4px; }
+.hm-hiker.push .hk { transform: rotate(14deg); }
+.hm-boulder { position: absolute; left: 0; top: 0; width: 9px; height: 9px; pointer-events: none; will-change: transform; z-index: 1; filter: drop-shadow(0 0 2px var(--c)); }
+.hm-boulder svg { display: block; }
+.hm-boulder .rk { fill: color-mix(in srgb, var(--c) 18%, #8f89a8); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: .6; }
+.hm-boulder .ck { fill: none; stroke: #4a4560; stroke-width: .7; stroke-linecap: round; }
+.hm-boulder .ch { fill: #5a5570; }
 .hm-hiker .leg { transform-origin: 6px 9px; animation: hm-step .7s ease-in-out infinite alternate; }
 .hm-hiker .l2 { animation-direction: alternate-reverse; }
 @keyframes hm-step { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
-@keyframes hm-huff { from { transform: rotate(18deg) translateY(0); } to { transform: rotate(22deg) translateY(.6px); } }
+@keyframes hm-huff { from { transform: rotate(26deg) translateY(0); } to { transform: rotate(32deg) translateY(.6px); } }
 .hm-hiker.climb .hk { animation: hm-huff .5s ease-in-out infinite alternate; }
 .hm-hiker.climb .leg { animation-duration: 1.15s; }
-.hm-hiker.down .hk { transform: rotate(-10deg); }
+.hm-hiker.down .hk { transform: rotate(4deg); }
 .hm-hiker.down .leg { animation-duration: .35s; }
 .hm-hiker.rest .leg { animation: none; }
 .hm-hiker.flip .hk { transform: scaleX(-1); }
