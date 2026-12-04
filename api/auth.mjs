@@ -33,7 +33,7 @@ export const POST = handle(async (req) => {
   if (b.action === 'setup') {
     if (!(await setupOpen())) return fail(403, 'Setup is closed.');
     if (!same(b.code || '', process.env.SETUP_CODE)) return fail(403, 'Wrong setup code.');
-    const bad = passwordProblem(b.password); if (bad) return fail(400, bad);
+    const bad = passwordProblem(b.password, 'admin'); if (bad) return fail(400, bad);
     const u = { name: ADMIN, role: 'admin', hash: await hashPassword(b.password), created: new Date().toISOString() };
     await putUser(u);
     return json({ user: publicUser(u) }, 200, { 'Set-Cookie': await startSession(u.name) });
@@ -41,7 +41,7 @@ export const POST = handle(async (req) => {
   if (b.action === 'password') {
     const u = await whoami(req); if (!u) return fail(401, 'Sign in first.');
     if (!(await checkPassword(String(b.current || ''), u.hash))) return fail(401, 'Current password is wrong.');
-    const bad = passwordProblem(b.password); if (bad) return fail(400, bad);
+    const bad = passwordProblem(b.password, u.role); if (bad) return fail(400, bad);
     await putUser({ ...u, hash: await hashPassword(b.password) });
     return json({ ok: true });
   }

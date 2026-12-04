@@ -24,7 +24,12 @@ export async function checkPassword(pw, stored) {
   const got = await scrypt(pw, Buffer.from(salt, 'base64'), want.length, { N: +n, r: +r, p: +p, maxmem: MAXMEM });
   return got.length === want.length && timingSafeEqual(got, want);
 }
-export const passwordProblem = (pw) => typeof pw !== 'string' || pw.length < 12 ? 'Password must be at least 12 characters.' : pw.length > 200 ? 'Password is too long.' : null;
+// Admins need 12+ characters, members 8+ (Jack, Dec 4: friends' accounts only see their own rows). Logins are rate limited.
+export const minPassword = (role) => role === 'admin' ? 12 : 8;
+export function passwordProblem(pw, role) {
+  const min = minPassword(role);
+  return typeof pw !== 'string' || pw.length < min ? `Password must be at least ${min} characters${role === 'admin' ? ' for an admin' : ''}.` : pw.length > 200 ? 'Password is too long.' : null;
+}
 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 export const getUser = (name) => getJSON(`user:${name}`);
