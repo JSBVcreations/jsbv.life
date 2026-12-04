@@ -231,7 +231,8 @@ TL_COLS = ['Date 1', 'Date 2', 'Jack Location', 'Status', 'Other Location', 'Tra
 
 
 def timeline_setup(sandbox, rows):
-    sandbox.write_json('scripts/config/places.json', {'places': {'Fernhollow, ZZ': [10.0, 20.0], 'Quillmouth, ZZ': [11.0, 21.0]}})
+    sandbox.write_json('scripts/config/places.json', {'places': {'Fernhollow, ZZ': [10.0, 20.0], 'Quillmouth, ZZ': [11.0, 21.0],
+                                                                 'Tidewell, ZZ': [12.0, 22.0], 'Ashgrove, ZZ': [13.0, 23.0]}})
     return write_xlsx(sandbox.dpath('Timeline-Emily-Relationship.xlsx'), {'Timeline': [['Relationship timeline'], TL_COLS] + rows})
 
 
