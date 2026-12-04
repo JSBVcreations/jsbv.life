@@ -6,7 +6,13 @@
 It looks at every file git would commit (tracked, plus new files that .gitignore doesn't hide) and flags:
   - text that looks like a phone number, an email address or an IP address (in JSON strings, and in page/doc text)
   - JSON keys that only raw exports carry (Spotify's ip_addr, Strava's polyline/description, "with", "number"...)
-  - a private dataset (meta-log/data/privacy.json) showing up in plain form in daily.json, its shards or summary.json
+  - a private dataset (meta-log/data/privacy.json) showing up in plain form anywhere: in daily.json, its shards,
+    summary.json, or a JSON file of its own (top-level "id", or named <id>.json)
+  - API keys and tokens in the well-known formats (GitHub, AWS, Anthropic/OpenAI, Google, Slack, Stripe/Clerk, private keys, JWTs)
+  - GPS-precision coordinates (a lat,lon pair with 5+ decimals each, in JSON data); city-level places use 4 or fewer
+  - a path that must never be committed (never_paths in public-check.json: the natal-chart folder, private/ copies,
+    phone keys, raw Spotify history...), checked on its own because .gitignore only hides files that aren't tracked yet
+  - a phone number, email or IP address in a file's name
   - any phone number or call-log name from jsbv data/ATT/phone-people.json, when that file is on this machine
   - a workbook, CSV, PDF, zip or database file that git would commit
 Rules and the known false positives (with why) live in scripts/config/public-check.json.
@@ -25,6 +31,17 @@ PHONE = re.compile(r'(?<![\d.])(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d
 EMAIL = re.compile(r'[\w.+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}')
 IPV4 = re.compile(r'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])')
 RAW_EXT = ('.sqlite', '.db', '.xlsx', '.xlsm', '.numbers', '.csv', '.pdf', '.zip')   # never committed, whatever .gitignore says
+SECRETS = [
+    ('GitHub token', re.compile(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{60,}')),
+    ('AWS access key', re.compile(r'\b(?:AKIA|ASIA)[0-9A-Z]{16}\b')),
+    ('Anthropic/OpenAI key', re.compile(r'\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{32,}')),
+    ('Google API key', re.compile(r'\bAIza[0-9A-Za-z_\-]{35}\b')),
+    ('Slack token', re.compile(r'\bxox[abposr]-[A-Za-z0-9\-]{10,}')),
+    ('Stripe/Clerk key', re.compile(r'\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{16,}')),
+    ('private key', re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY')),
+    ('JWT', re.compile(r'\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}')),
+]
+GPS = re.compile(r'(?<![\d.])(-?\d{1,2}\.\d{5,})\s*,\s*(-?\d{1,3}\.\d{5,})(?![\d.])')
 TEXT_EXT = ('.json', '.html', '.js', '.css', '.md', '.txt', '.py', '.command', '.svg', '.xml', '.webmanifest')
 
 
@@ -92,6 +109,27 @@ class Checker:
         for kind, t, rx in self.terms:
             if t in s and rx.search(s):
                 self.flag(f, kind, where, t)
+        for kind, rx in SECRETS:
+            for m in rx.finditer(s):
+                self.flag(f, 'secret: ' + kind, where, m.group(0))
+
+    def gps(self, f, raw):
+        """Coordinates precise enough to find a house (5+ decimals, about a metre). City-level places use 4 or fewer."""
+        for m in GPS.finditer(raw):
+            la, lo = float(m.group(1)), float(m.group(2))
+            if 1 <= abs(la) <= 90 and 1 <= abs(lo) <= 180:
+                self.flag(f, 'precise coordinates', f'offset {m.start()}', m.group(0))
+
+    def path(self, f, never):
+        """The file's own name: a path that must never be committed, or a number/address spelled out in the name."""
+        for g in never:
+            if fnmatch.fnmatch(f, g['glob']):
+                self.out.append({'file': f, 'where': g['glob'], 'kind': 'never-commit path', 'sha': ''})
+                break
+        name = os.path.splitext(f)[0]      # "555 0100.txt": the extension's dot would hide the number from PHONE
+        for kind, rx in (('phone number', PHONE), ('email address', EMAIL), ('IP address', IPV4)):
+            for m in rx.finditer(name):
+                self.flag(f, kind + ' in file name', 'path', m.group(0))
 
     def walk(self, f, o, where):
         if isinstance(o, dict):
@@ -118,6 +156,7 @@ class Checker:
                 self.out.append({'file': f, 'where': '', 'kind': 'not valid JSON', 'sha': ''}); return
             self.walk(f, o, '')
             self.plain_private(f, o)
+            self.gps(f, raw)
         else:
             for i, line in enumerate(raw.split('\n'), 1):
                 self.text(f, f'line {i}', line)
@@ -128,8 +167,11 @@ class Checker:
         ids = []
         if isinstance(o.get('datasets'), list):
             ids = [d.get('id') for d in o['datasets'] if isinstance(d, dict)]
-        elif f.startswith('meta-log/data/days/') and isinstance(o.get('id'), str):
+        elif isinstance(o.get('id'), str):      # a shard in days/, or a dataset written as its own file
             ids = [o['id']]
+        stem = os.path.splitext(os.path.basename(f))[0]
+        if stem in self.private and stem not in ids:
+            ids.append(stem)
         for i in ids:
             if i in self.private: self.out.append({'file': f, 'where': '.datasets', 'kind': 'private dataset in plain form', 'sha': digest(i)})
 
@@ -142,10 +184,15 @@ def check_public(files=None):
         rules['private_ids'] = []
     skip = rules.get('skip', [])
     c = Checker(rules, local_terms())
+    never = rules.get('never_paths', [])
     if not files:
         for f in committable():
             if f.lower().endswith(RAW_EXT):
                 c.out.append({'file': f, 'where': '', 'kind': 'raw export or database file', 'sha': ''})
+            c.path(f, never)
+    else:
+        for f in files:
+            c.path(f, never)
     for f in files or public_files():
         if not any(fnmatch.fnmatch(f, s) for s in skip):
             c.file(f)

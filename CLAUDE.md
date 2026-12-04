@@ -43,7 +43,7 @@ Jack's personal data site: a decade of steps, music, photos and trail logs, plus
 | Scorecard on `#movies` | Screening Scorecard scores: badge, stars, quadrant bars, propaganda; sort by any scale; report card (scored rows only, notes in full, IMDb button) | `watch-scores.json` (`build_scorecard.py`) from `jsbv data/scorecard.json`, which Claude pulls from the Scorecard page (slug d91a6afc-01bd-493a-b1ee-f06b91daa5c2, collection `scores`) with Jack's notes |
 | `scripts/update.py`, `Update jsbv.command` | One-click refresh: files whatever is in `jsbv data/inbox/`, runs each registry row's `run` in order (skipping rows whose files didn't change), then the Claude-ready copy, the manifest and the privacy check | `registry.json` |
 | `scripts/lib/` | Shared builder code: `paths.py`, `finders.py`, `xlsx.py` (the one workbook reader; decodes only named sheets and columns), `inbox.py`, `privacy.py`, `moon.py` | — |
-| `scripts/check_public.py` | Privacy check over every file git would commit (phone numbers, emails, IPs, raw-export keys, call-log names, private datasets in plain form). Rules + known false positives (by sha, never spelled out): `scripts/config/public-check.json` | — |
+| `scripts/check_public.py` | Privacy check over every file git would commit (phone numbers, emails, IPs, raw-export keys, call-log names, private datasets in plain form, API keys/tokens, GPS-precision coordinates, never-commit paths such as `JSBV meta/` even when already tracked). Rules + known false positives (by sha, never spelled out): `scripts/config/public-check.json`; tests: `scripts/tests/test_privacy_rules.py` | — |
 | `meta-log/`, `data/`, `highlights/`, `experiments/` | Redirect stubs (`meta-log/data/` holds the JSON) | — |
 
 ## Hard privacy rules (never break)
