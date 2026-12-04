@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en" data-page="account">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACCOUNT · JSBV.LIFE</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#07060f">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JSBV.LIFE">
+<meta property="og:title" content="ACCOUNT · JSBV.LIFE">
+<meta property="og:url" content="https://jsbv.life/account/">
+<meta property="og:image" content="https://jsbv.life/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="../assets/theme.css">
+<link rel="modulepreload" href="../assets/core.js">
+<style>
+/* Sign in, first-time admin setup, password, project import and accounts. Talks to /api/auth, /api/users, /api/projects
+   (Vercel functions in api/, shared code in server/, data in Redis). Nothing personal is stored in the repo. */
+form { display: grid; gap: 10px; max-width: 420px; }
+label { display: grid; gap: 4px; font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+input[type="text"], input[type="password"], select { font: 400 var(--s-1) var(--f-data); color: var(--ink); padding: 9px 11px; width: 100%; }
+button.go { font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--void); background: var(--trail); border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; width: fit-content; }
+button.ghost { font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); background: none; border: 1px solid var(--grid); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: wait; }
+.msg { font: 400 var(--s-0) var(--f-data); min-height: 1.2em; margin: 0; }
+.msg.bad { color: var(--heart); } .msg.ok { color: var(--trail); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+td, th { text-align: left; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 22px; }
+</style>
+<body>
+<div class="wrap">
+  <header>
+    <nav class="site" data-here="data" data-crumb="ACCOUNT"></nav>
+    <h1 style="margin-top:14px">ACC<span>OUNT</span></h1>
+  </header>
+  <p class="note" id="down" hidden>Accounts aren't available here: the server isn't set up yet.</p>
+
+  <section id="s-login" hidden>
+    <h2>Sign in</h2>
+    <form id="f-login">
+      <label>Username <input type="text" name="name" autocomplete="username" autocapitalize="none" required></label>
+      <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="go">Sign in</button>
+      <p class="msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section id="s-setup" hidden>
+    <h2>Create the admin account</h2>
+    <form id="f-setup">
+      <label>Username <input type="text" value="jsbv" disabled></label>
+      <label>Setup code <input type="password" name="code" autocomplete="off" required></label>
+      <label>New password (12+ characters) <input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Again <input type="password" name="again" autocomplete="new-password" minlength="12" required></label>
+      <button class="go">Create admin</button>
+      <p class="msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section id="s-me" hidden>
+    <h2 id="me-h">Signed in</h2>
+    <div class="row"><a href="../status/">Open STATUS//BOARD</a><button class="ghost" id="b-out">Sign out</button></div>
+    <div class="grid2">
+      <form id="f-pw">
+        <h3>Change password</h3>
+        <label>Current <input type="password" name="current" autocomplete="current-password" required></label>
+        <label>New (12+ characters) <input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+        <button class="go">Save password</button>
+        <p class="msg" aria-live="polite"></p>
+      </form>
+      <form id="f-import" data-admin>
+        <h3>Import projects</h3>
+        <label>Inventory JSON <input type="file" name="file" accept="application/json,.json" required></label>
+        <button class="go">Import</button>
+        <p class="msg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="s-users" hidden>
+    <h2>Accounts</h2>
+    <div class="scroll"><table id="t-users"></table></div>
+    <form id="f-user">
+      <h3>Add an account</h3>
+      <label>Username <input type="text" name="name" autocapitalize="none" pattern="[a-z0-9_\-]{2,32}" required></label>
+      <label>Password (12+ characters) <input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Role <select name="role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
+      <button class="go">Add account</button>
+      <p class="msg" aria-live="polite"></p>
+    </form>
+  </section>
+  <footer>Accounts</footer>
+</div>
+<script src="../assets/site.js"></script>
+<script type="module">
+import { $, el } from '../assets/core.js';
+
+const api = (url, opt = {}) => fetch(url, { credentials: 'same-origin', ...opt, headers: { Accept: 'application/json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } })
+  .then(async (r) => { const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error((j && j.error) || `HTTP ${r.status}`); return j; });
+const post = (url, data, method = 'POST') => api(url, { method, body: JSON.stringify(data) });
+
+// Run a form's action, with its button disabled and its message line showing the outcome.
+function onSubmit(form, fn) {
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const b = form.querySelector('button'), m = form.querySelector('.msg');
+    b.disabled = true; m.className = 'msg'; m.textContent = '';
+    try { const ok = await fn(Object.fromEntries(new FormData(form)), form); if (ok) { m.className = 'msg ok'; m.textContent = ok; } }
+    catch (e) { m.className = 'msg bad'; m.textContent = e.message; }
+    b.disabled = false;
+  });
+}
+
+let me = null;
+async function render() {
+  const S = await api('/api/auth').catch(() => null);
+  for (const id of ['s-login', 's-setup', 's-me', 's-users']) $('#' + id).hidden = true;
+  if (!S || S.ready === false) { $('#down').hidden = false; return; }
+  me = S.user;
+  if (!me) { $('#s-login').hidden = false; $('#s-setup').hidden = !S.setup; return; }
+  $('#me-h').textContent = `Signed in as ${me.name} (${me.role})`;
+  $('#s-me').hidden = false;
+  for (const n of document.querySelectorAll('[data-admin]')) n.hidden = me.role !== 'admin';
+  if (me.role === 'admin') { $('#s-users').hidden = false; users(); }
+}
+
+async function users() {
+  const { users: U } = await api('/api/users');
+  $('#t-users').replaceChildren(
+    el('thead', {}, el('tr', {}, ['Username', 'Role', 'Created', ''].map((h) => el('th', { scope: 'col', text: h })))),
+    el('tbody', {}, U.map((u) => {
+      const del = u.name === me.name ? '' : el('button', { className: 'ghost', type: 'button', text: 'Remove' });
+      if (del) del.addEventListener('click', async () => {
+        if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = 'Click again to remove'; return; }
+        await api(`/api/users?name=${encodeURIComponent(u.name)}`, { method: 'DELETE' }).catch(() => null); users();
+      });
+      return el('tr', {}, [el('td', { text: u.name }), el('td', { text: u.role }), el('td', { text: (u.created || '').slice(0, 10) }), el('td', {}, del ? [del] : [])]);
+    })));
+}
+
+onSubmit($('#f-login'), async (d) => { await post('/api/auth', { action: 'login', name: d.name.trim(), password: d.password }); location.replace(new URLSearchParams(location.search).get('next') || '../status/'); });
+onSubmit($('#f-setup'), async (d, f) => {
+  if (d.password !== d.again) throw new Error("The passwords don't match.");
+  await post('/api/auth', { action: 'setup', code: d.code, password: d.password }); f.reset(); render(); return 'Admin created.';
+});
+onSubmit($('#f-pw'), async (d, f) => { await post('/api/auth', { action: 'password', current: d.current, password: d.password }); f.reset(); return 'Password changed.'; });
+onSubmit($('#f-import'), async (d, f) => {
+  let J; try { J = JSON.parse(await d.file.text()); } catch { throw new Error("That file isn't JSON."); }
+  const items = Array.isArray(J) ? J : J.items;
+  if (!Array.isArray(items)) throw new Error('No "items" list in that file.');
+  const r = await post('/api/projects', { items }, 'PUT'); f.reset();
+  return `Imported ${r.count} projects. ${r.public} public.`;
+});
+onSubmit($('#f-user'), async (d, f) => { await post('/api/users', { name: d.name.trim().toLowerCase(), password: d.password, role: d.role }); f.reset(); users(); return 'Account added.'; });
+$('#b-out').addEventListener('click', async () => { await post('/api/auth', { action: 'logout' }).catch(() => null); render(); });
+
+render();
+</script>

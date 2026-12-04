@@ -19,7 +19,8 @@
 <link rel="stylesheet" href="../assets/theme.css">
 <link rel="modulepreload" href="../assets/core.js">
 <style>
-/* Project status tracker. Data: status/data/projects.json (hand-edited, or replaced by the Claude inventory; schema in its "how").
+/* Project status tracker. Data: /api/projects (Redis, behind the account system in api/ + server/; every project private until
+   an admin ticks Public). Falls back to status/data/projects.json (empty in the repo) when there is no API, e.g. a local preview.
    Tabs: Board (columns by status), Table (sortable), Heatmap (urgency × importance from each row's urgency/importance, 1–5). Category + status filters are shared by both tabs and kept per browser. */
 .ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ctl .lbl { font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); min-width: 74px; }
@@ -63,6 +64,12 @@ td a { color: var(--step); }
 .hrank .pj .sc { font: 600 var(--s-0) var(--f-data); color: var(--cc); white-space: nowrap; }
 .hrank .pj p { margin: 0; font: 400 var(--s-0)/1.45 var(--f-data); color: var(--dim); }
 @media (max-width: 640px) { .hchip span { display: none; } .hchip { padding: 2px; } .hcell { min-height: 60px; } }
+.pub { display: inline-flex; gap: 6px; align-items: center; font: 600 0.6875rem var(--f-data); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); cursor: pointer; width: fit-content; }
+.pub input { accent-color: var(--trail); width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.pub:has(input:checked) { color: var(--trail); }
+.pub.busy { opacity: 0.5; }
+.who { font: 400 var(--s-0) var(--f-data); color: var(--dim); }
+.who a { color: var(--step); }
 .sample { border: 1px dashed var(--climb); color: var(--climb); border-radius: var(--r-sm); padding: 8px 12px; font: 400 var(--s-0) var(--f-data); }
 </style>
 <body>
@@ -72,7 +79,8 @@ td a { color: var(--step); }
     <h1 style="margin-top:14px">STATUS<span>//BOARD</span></h1>
   </header>
   <p class="note" id="err" hidden>Data failed to load.</p>
-  <p class="sample" id="sample" hidden>Sample rows until the Claude inventory lands.</p>
+  <p class="sample" id="sample" hidden></p>
+  <p class="who" id="who"></p>
   <div class="readout" id="readout"></div>
   <div class="filters">
     <div class="ctl" id="f-cat" role="group" aria-label="Category"></div>
@@ -102,7 +110,7 @@ td a { color: var(--step); }
     </div>
     <div class="hrank" id="hrank"></div>
   </section>
-  <footer id="foot">status/data/projects.json</footer>
+  <footer id="foot">STATUS//BOARD</footer>
 </div>
 <script src="../assets/site.js"></script>
 <script type="module">
@@ -118,14 +126,20 @@ const STATUSES = [
 const catOf = Object.fromEntries(CATS.map((c) => [c[0], c])), stOf = Object.fromEntries(STATUSES.map((s) => [s[0], s]));
 const today = Math.floor(Date.now() / 864e5);
 
-const D = await loadJSON('data/projects.json', { optional: true });
-if (!D || !Array.isArray(D.items)) { $('#err').hidden = false; SiteTabs.start(); throw new Error('status/data/projects.json did not load'); }
-$('#sample').hidden = !D.sample;
-if (D.updated) $('#foot').textContent = `status/data/projects.json · updated ${dateLabel(D.updated)}`;
+// The API knows who is signed in: admins get every project (with its public flag), everyone else only the public ones.
+const api = (url, opt = {}) => fetch(url, { credentials: 'same-origin', ...opt, headers: { Accept: 'application/json', ...(opt.body ? { 'Content-Type': 'application/json' } : {}), ...(opt.headers || {}) } })
+  .then(async (r) => { const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error((j && j.error) || `HTTP ${r.status}`); return j; });
+const D = await api('/api/projects').catch(() => null) || await loadJSON('data/projects.json', { optional: true });
+if (!D || !Array.isArray(D.items)) { $('#err').hidden = false; SiteTabs.start(); throw new Error('projects did not load'); }
+const ADMIN = D.admin === true;
+$('#who').replaceChildren(...(ADMIN ? ['Signed in as admin · every project shows here; tick Public to show one to visitors · ', el('a', { href: '../account/', text: 'Account' })]
+  : [el('a', { href: '../account/', text: 'Sign in' })]));
+if (!D.items.length) { $('#sample').hidden = false; $('#sample').textContent = ADMIN ? 'No projects stored yet. Import them on the Account page.' : 'No public projects yet.'; }
+if (D.updated) $('#foot').textContent = `STATUS//BOARD · updated ${dateLabel(D.updated)}`;
 
 const lvl = (v) => Number.isInteger(v) && v >= 1 && v <= 5 ? v : null;
-// Rows: unknown category/status fall back to other/idea so a new value never hides a project. Private rows never render.
-const P = D.items.filter((p) => p && p.name && !p.private).map((p) => ({
+// Rows: unknown category/status fall back to other/idea so a new value never hides a project.
+const P = D.items.filter((p) => p && p.name).map((p) => ({
   ...p, category: catOf[p.category] ? p.category : 'other', status: stOf[p.status] ? p.status : 'idea',
   age: p.last_activity ? today - epochDay(p.last_activity) : null,
   urgency: lvl(p.urgency), importance: lvl(p.importance), next_steps: (p.next_steps || []).filter(Boolean).slice(0, 3),
@@ -168,7 +182,25 @@ function readout(rows) {
     el('div', {}, [el('span', { text: 'Projects' }), el('strong', { text: String(rows.length) })]),
     ...STATUSES.filter(([k]) => n(k)).map(([k, l, c]) => el('div', {}, [el('span', { text: l }), el('strong', { text: String(n(k)), style: `color:${c}` })])),
     el('div', {}, [el('span', { text: 'Active, quiet 30d+' }), el('strong', { text: String(stale), style: stale ? 'color:var(--climb)' : '' })]),
+    ADMIN ? el('div', {}, [el('span', { text: 'Public' }), el('strong', { text: `${rows.filter((p) => p.public).length} of ${rows.length}`, style: 'color:var(--trail)' })]) : null,
   );
+}
+
+// Admin only: the Public checkbox. Saves at once; on failure it flips back and says why.
+function pubBox(p) {
+  if (!ADMIN) return null;
+  const box = el('input', { type: 'checkbox', checked: !!p.public, 'aria-label': `Show ${p.name} publicly` });
+  const lab = el('label', { className: 'pub', title: 'Visitors see this project only when ticked' }, [box, 'Public']);
+  box.addEventListener('change', async () => {
+    const want = box.checked; lab.classList.add('busy'); box.disabled = true;
+    try { await api(`/api/projects?id=${encodeURIComponent(p.id)}`, { method: 'PATCH', body: JSON.stringify({ public: want }) }); p.public = want; }
+    catch (e) { box.checked = !want; $('#err').hidden = false; $('#err').textContent = `Couldn't save ${p.name}: ${e.message}`; }
+    lab.classList.remove('busy'); box.disabled = false;
+    for (const b of document.querySelectorAll(`input[data-pid="${CSS.escape(p.id)}"]`)) b.checked = p.public;
+    readout(shown());
+  });
+  box.dataset.pid = p.id;
+  return lab;
 }
 
 function card(p) {
@@ -177,6 +209,7 @@ function card(p) {
     el('div', { className: 'top' }, [el('b', {}, [linkTo(p, p.name)]), el('span', { className: 'age' + (p.status === 'active' && p.age > 30 ? ' stale' : ''), text: ageText(p.age), title: p.last_activity || '' })]),
     el('span', { className: 'cat', text: cl }),
     p.next_steps.length ? el('ol', {}, p.next_steps.map((s) => el('li', { text: s }))) : null,
+    pubBox(p),
   ]);
   n.style.setProperty('--cc', cc);
   return n;
@@ -192,9 +225,9 @@ function board(rows) {
   $('#board').replaceChildren(...cols);
 }
 
-const COLS = [['name', 'Project'], ['category', 'Category'], ['status', 'Status'], ['last_activity', 'Last activity'], ['next_steps', 'Next steps']];
+const COLS = [['name', 'Project'], ['category', 'Category'], ['status', 'Status'], ['last_activity', 'Last activity'], ['next_steps', 'Next steps'], ...(ADMIN ? [['public', 'Public']] : [])];
 function table(rows) {
-  const k = V.sort, ord = (p) => k === 'status' ? STATUSES.findIndex((s) => s[0] === p.status) : k === 'category' ? CATS.findIndex((c) => c[0] === p.category) : k === 'next_steps' ? p.next_steps.length : (p[k] || '');
+  const k = V.sort, ord = (p) => k === 'status' ? STATUSES.findIndex((s) => s[0] === p.status) : k === 'category' ? CATS.findIndex((c) => c[0] === p.category) : k === 'next_steps' ? p.next_steps.length : k === 'public' ? +!!p.public : (p[k] || '');
   rows = [...rows].sort((a, b) => { const x = ord(a), y = ord(b); return (x < y ? -1 : x > y ? 1 : 0) * V.dir || a.name.localeCompare(b.name); });
   const head = el('tr', {}, COLS.map(([key, l]) => {
     const b = el('button', { type: 'button', text: l + (V.sort === key ? (V.dir > 0 ? ' ↑' : ' ↓') : '') });
@@ -206,8 +239,9 @@ function table(rows) {
   const body = rows.map((p) => el('tr', {}, [
     el('td', {}, [linkTo(p, p.name)]), el('td', {}, [dot(catOf[p.category][1], catOf[p.category][2])]), el('td', {}, [dot(stOf[p.status][1], stOf[p.status][2])]),
     el('td', { text: p.last_activity ? `${dateLabel(p.last_activity)} · ${ageText(p.age)}` : '—' }), el('td', { className: 'steps', text: p.next_steps.join(' · ') || '—' }),
+    ADMIN ? el('td', {}, [pubBox(p)]) : null,
   ]));
-  $('#tbl').replaceChildren(el('thead', {}, [head]), el('tbody', {}, body.length ? body : [el('tr', {}, [el('td', { colSpan: 5, className: 'empty', text: 'No projects match.' })])]));
+  $('#tbl').replaceChildren(el('thead', {}, [head]), el('tbody', {}, body.length ? body : [el('tr', {}, [el('td', { colSpan: COLS.length, className: 'empty', text: 'No projects match.' })])]));
 }
 
 // Heatmap: rank = score (urgency × importance), then urgency, then name, over every scored row so ranks stay put when filtering.

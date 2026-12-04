@@ -32,6 +32,7 @@
 }
 
 /* ---------------------------------------------------------------- page accents (<html data-page="...">) */
+[data-page="account"]       { --tab-accent: #b6ff5c; }
 [data-page="astro"]         { --tab-accent: #c7a6ff; }
 [data-page="body"]          { --tab-accent: #ff4d6d; }
 [data-page="fitness"]       { --tab-accent: #ffb347; }
