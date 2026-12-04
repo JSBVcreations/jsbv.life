@@ -119,7 +119,14 @@ let me = null;
 async function render() {
   const S = await api('/api/auth').catch(() => null);
   for (const id of ['s-login', 's-setup', 's-me', 's-users']) $('#' + id).hidden = true;
-  if (!S || S.ready === false) { $('#down').hidden = false; return; }
+  if (!S || S.ready === false) {
+    $('#down').hidden = false;
+    $('#down').textContent = !S ? "Accounts aren't available here: /api/auth didn't answer (the server functions aren't deployed)."
+      : S.missing && S.missing.length ? `Accounts aren't available yet: Vercel is missing ${S.missing.join(' and ')}. Connect Upstash Redis to this project, then redeploy.`
+      : `Accounts aren't available yet: ${S.error || 'the database is not reachable.'}`;
+    return;
+  }
+  if (!S.user && !S.adminExists && S.setupCode === false) { $('#down').hidden = false; $('#down').textContent = 'To create the admin account, add SETUP_CODE in Vercel → Settings → Environment Variables, then redeploy.'; }
   me = S.user;
   if (!me) { $('#s-login').hidden = false; $('#s-setup').hidden = !S.setup; return; }
   $('#me-h').textContent = `Signed in as ${me.name} (${me.role})`;
