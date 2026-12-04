@@ -5,7 +5,7 @@
    POST { action: 'setup', code, password }   one time only: creates the admin account "jsbv" when it doesn't exist yet
                                               and code matches the SETUP_CODE environment variable (Vercel project settings).
    POST { action: 'password', current, password }   change your own password */
-import { storeReady } from '../server/store.mjs';
+import { storeReady, storeMissing, cmd } from '../server/store.mjs';
 import { whoami, getUser, putUser, publicUser, hashPassword, checkPassword, passwordProblem, startSession, endSession, endCookie, underLimit, body, json, fail, handle } from '../server/auth.mjs';
 import { timingSafeEqual } from 'node:crypto';
 
@@ -14,8 +14,10 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 const setupOpen = async () => !!process.env.SETUP_CODE && !(await getUser(ADMIN));
 
 export const GET = handle(async (req) => {
-  if (!storeReady()) return json({ user: null, setup: false, ready: false });
-  return json({ user: publicUser(await whoami(req)), setup: await setupOpen(), ready: true });
+  const setupCode = !!process.env.SETUP_CODE;
+  if (!storeReady()) return json({ user: null, setup: false, ready: false, missing: storeMissing(), setupCode });
+  try { await cmd('PING'); } catch (e) { return json({ user: null, setup: false, ready: false, error: 'Redis did not answer: check the token.', setupCode }); }
+  return json({ user: publicUser(await whoami(req)), setup: await setupOpen(), ready: true, setupCode, adminExists: !!(await getUser(ADMIN)) });
 });
 
 export const POST = handle(async (req) => {
