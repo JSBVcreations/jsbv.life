@@ -29,6 +29,7 @@ button:disabled { opacity: 0.5; cursor: wait; }
 .msg.bad { color: var(--heart); } .msg.ok { color: var(--trail); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 td, th { text-align: left; }
+td select, td input[type="text"] { width: auto; min-width: 140px; padding: 6px 8px; font-size: var(--s-0); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 22px; }
 </style>
 <body>
@@ -83,6 +84,7 @@ td, th { text-align: left; }
 
   <section id="s-users" hidden>
     <h2>Accounts</h2>
+    <div class="row"><button class="ghost" id="dec-btn" type="button">Decode names</button><input type="file" id="dec-file" accept=".json,application/json" hidden><span class="msg" id="dec-state">Phone people show as aliases. Decode reads phone-decoder.json in this tab only.</span></div>
     <div class="scroll"><table id="t-users"></table></div>
     <form id="f-user">
       <h3>Add an account</h3>
@@ -135,19 +137,44 @@ async function render() {
   if (me.role === 'admin') { $('#s-users').hidden = false; users(); }
 }
 
+// Phone people for the "Linked person" picker: aliases from the public phone data; names only if Jack decodes in this tab.
+let PEOPLE = null, NAMES = null;
+const personLabel = (p) => `${(NAMES && NAMES[p.alias]) || p.alias} · #${p.rank}`;
 async function users() {
   const { users: U } = await api('/api/users');
+  if (!PEOPLE) PEOPLE = await fetch('../phone/data/phone.json').then((r) => r.json()).then((d) => d.participants || []).catch(() => []);
+  const linkCell = (u) => {
+    const sel = el('select', { 'aria-label': `Linked person for ${u.name}` }, [el('option', { value: '', text: '— none —' }),
+      ...[...PEOPLE].sort((a, b) => personLabel(a).localeCompare(personLabel(b))).map((p) => el('option', { value: p.id, text: personLabel(p), selected: p.id === u.person }))]);
+    const nm = el('input', { type: 'text', value: u.display || '', placeholder: 'Name shown to them', 'aria-label': `Display name for ${u.name}` });
+    const save = el('button', { className: 'ghost', type: 'button', text: 'Save' }), msg = el('span', { className: 'msg' });
+    save.addEventListener('click', async () => {
+      save.disabled = true; msg.className = 'msg'; msg.textContent = '';
+      try { await post(`/api/users?name=${encodeURIComponent(u.name)}`, { display: nm.value, person: sel.value }, 'PATCH'); msg.className = 'msg ok'; msg.textContent = 'Saved'; }
+      catch (e) { msg.className = 'msg bad'; msg.textContent = e.message; }
+      save.disabled = false;
+    });
+    return el('td', {}, [el('div', { className: 'row' }, [sel, nm, save, msg])]);
+  };
   $('#t-users').replaceChildren(
-    el('thead', {}, el('tr', {}, ['Username', 'Role', 'Created', ''].map((h) => el('th', { scope: 'col', text: h })))),
+    el('thead', {}, el('tr', {}, ['Username', 'Role', 'Created', 'Linked person (phone)', ''].map((h) => el('th', { scope: 'col', text: h })))),
     el('tbody', {}, U.map((u) => {
       const del = u.name === me.name ? '' : el('button', { className: 'ghost', type: 'button', text: 'Remove' });
       if (del) del.addEventListener('click', async () => {
         if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = 'Click again to remove'; return; }
         await api(`/api/users?name=${encodeURIComponent(u.name)}`, { method: 'DELETE' }).catch(() => null); users();
       });
-      return el('tr', {}, [el('td', { text: u.name }), el('td', { text: u.role }), el('td', { text: (u.created || '').slice(0, 10) }), el('td', {}, del ? [del] : [])]);
+      return el('tr', {}, [el('td', { text: u.name }), el('td', { text: u.role }), el('td', { text: (u.created || '').slice(0, 10) }), linkCell(u), el('td', {}, del ? [del] : [])]);
     })));
 }
+// Decode: read phone-decoder.json from disk into this tab only, so the picker shows real names. Nothing is uploaded.
+$('#dec-btn').addEventListener('click', () => $('#dec-file').click());
+$('#dec-file').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); NAMES = j.names || j; $('#dec-state').textContent = `names shown in this tab only (${Object.keys(NAMES).length})`; }
+  catch { NAMES = null; $('#dec-state').textContent = "That file isn't the decoder."; }
+  ev.target.value = ''; users();
+});
 
 onSubmit($('#f-login'), async (d) => { await post('/api/auth', { action: 'login', name: d.name.trim(), password: d.password }); location.replace(new URLSearchParams(location.search).get('next') || '../status/'); });
 onSubmit($('#f-setup'), async (d, f) => {

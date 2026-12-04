@@ -176,7 +176,11 @@ import { $, el, svg, MON, DOW, fmtInt, fmt1, loadJSON } from '../assets/core.js'
   // ---------------------------------------------------------------- names (aliases, or decoded in memory)
   let NAMES = null;
   const P = D.participants, PID = Object.fromEntries(P.map((p) => [p.id, p]));
-  const nameOf = (p) => (NAMES && NAMES[p.alias]) || p.alias;
+  // A signed-in account linked to a person (account/: Linked person) sees that one row under their own name. The link and the
+  // name come from /api/auth for that account only; the public JSON stays aliases.
+  let ME = null;
+  try { const r = await fetch('/api/auth', { credentials: 'same-origin', headers: { Accept: 'application/json' } }); const j = r.ok ? await r.json() : null; if (j && j.user && j.user.person && PID[j.user.person]) ME = j.user; } catch (e) { ME = null; }
+  const nameOf = (p) => (ME && p.id === ME.person && (ME.display || 'You')) || (NAMES && NAMES[p.alias]) || p.alias;
   $('#dec-btn').onclick = () => { if (NAMES) { NAMES = null; setDec(); renderAll(); } else $('#dec-file').click(); };
   $('#dec-file').onchange = async (ev) => {
     const f = ev.target.files[0]; if (!f) return;
@@ -184,8 +188,8 @@ import { $, el, svg, MON, DOW, fmtInt, fmt1, loadJSON } from '../assets/core.js'
     ev.target.value = ''; setDec(); renderAll();
   };
   function setDec() {
-    $('#decode').classList.toggle('on', !!NAMES);
-    $('#dec-state').textContent = NAMES ? `names shown in this tab only (${Object.keys(NAMES).length})` : 'aliases';
+    $('#decode').classList.toggle('on', !!NAMES || !!ME);
+    $('#dec-state').textContent = NAMES ? `names shown in this tab only (${Object.keys(NAMES).length})` : ME ? `signed in as ${ME.display || ME.name} · your row is named, everyone else is an alias` : 'aliases';
     $('#dec-btn').textContent = NAMES ? 'HIDE NAMES' : 'DECODE';
   }
 
@@ -312,7 +316,7 @@ import { $, el, svg, MON, DOW, fmtInt, fmt1, loadJSON } from '../assets/core.js'
     $('#pp-list').replaceChildren(...list.map(({ p, r }, i) => {
       const btn = el('button', { type: 'button' }, [
         el('span', { className: 'rk', textContent: r[key] ? i + 1 : '·' }), Object.assign(el('span', { className: 'dot' }), { style: `background:${p.color};box-shadow:0 0 8px ${p.color}` }),
-        el('span', { className: 'nm', textContent: nameOf(p) }),
+        el('span', { className: 'nm', textContent: nameOf(p) + (ME && p.id === ME.person ? ' (you)' : '') }),
         el('span', { className: 'v', textContent: key === 'm' ? hrs(r.m) : key === 'score' ? (r.days ? r.days + ' d' : '—') : fmtInt(r[key]) })]);
       btn.setAttribute('aria-pressed', p.id === V.pid); btn.setAttribute('role', 'listitem');
       btn.onclick = () => { V.pid = p.id; renderPeople(); };
@@ -498,7 +502,8 @@ import { $, el, svg, MON, DOW, fmtInt, fmt1, loadJSON } from '../assets/core.js'
     renderAll();
   }
   D.totals && ($('#foot').textContent = `AT&T usage details (${D.totals.periods} bills, ${D.start} – ${iso(N - 1)}) · call log ${D.log_window ? D.log_window.join(' – ') : ''} · ${D.caveats.join(' ')} · ${D.totals.spam_numbers} spam numbers and ${D.totals.services} services left out of people.`);
-  if (window.SiteTabs) { SiteTabs.start(); cur = (location.hash.slice(1) in R) ? location.hash.slice(1) : cur; renderReadout(); }
+  if (ME) { V.pid = ME.person; setDec(); if (!ME.role || ME.role !== 'admin') $('#dec-btn').hidden = true; }
+  if (window.SiteTabs) { SiteTabs.start(); cur = (location.hash.slice(1) in R) ? location.hash.slice(1) : cur; if (ME && !location.hash) SiteTabs.show('people'); renderReadout(); }
   else {
     document.querySelectorAll('nav.ptabs a[data-tab]').forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); fallbackShow(a.dataset.tab, true); }));
     fallbackShow(location.hash.slice(1) || 'overview');

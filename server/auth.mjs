@@ -29,7 +29,8 @@ export const passwordProblem = (pw) => typeof pw !== 'string' || pw.length < 12 
 const sha = (s) => createHash('sha256').update(s).digest('hex');
 export const getUser = (name) => getJSON(`user:${name}`);
 export const putUser = (u) => setJSON(`user:${u.name}`, u);
-export const publicUser = (u) => u && { name: u.name, role: u.role, created: u.created };
+// display (a real name) and person (a PHONE//LINES participant id, e.g. P07) only ever go to that user or an admin, never to visitors.
+export const publicUser = (u) => u && { name: u.name, role: u.role, created: u.created, display: u.display || null, person: u.person || null };
 
 export async function startSession(name) {
   const token = randomBytes(32).toString('base64url');
