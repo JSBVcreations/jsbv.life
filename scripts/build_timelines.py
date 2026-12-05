@@ -50,6 +50,9 @@ def build_one(cfg, folder, places):
     lead = cfg.get('trim_leading') and cfg['statuses'][cfg['trim_leading']]['id']
     while segs and lead and segs[0]['s'] == lead:
         segs.pop(0)                                    # rows before the timeline really starts
+    if not segs:
+        print(f"  {cfg['id']}: no dated rows in {cfg['file']}; keeping the last good entry")
+        return None
     # make ranges inclusive and non-overlapping: a row's Date 2 is the next row's Date 1 (handover day goes to the next row)
     for i, s in enumerate(segs):
         nxt = segs[i + 1]['a'] if i + 1 < len(segs) else None

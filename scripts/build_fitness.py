@@ -585,6 +585,7 @@ def main():
                 'metrics': [{'id': k, 'name': nm, 'unit': u, 'agg': 'mean', 'color': c, 'v': col(k)} for k, nm, u, c in M if any(x is not None for x in col(k))],
                 'site': {'blurb': 'Weigh-ins, body fat, macros and a sleep log kept by hand from 2017 to 2019.', 'group': ['Body + diet', '#ff9ad5', [k for k, *_ in M]],
                          'per_day': [], 'corr': ['weight_lbs', 'calories']}}
+        os.makedirs(os.path.dirname(OUT_BODY), exist_ok=True)      # meta-log/data/private/ is git-ignored: a fresh clone has none
         with open(OUT_BODY, 'w') as f: json.dump(body, f, separators=(',', ':'))
 
     # ------------------------------------------------------------------ private database

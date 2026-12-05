@@ -35,6 +35,9 @@ from build_health_log import read_export  # noqa: E402  (same folder; one parser
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'pct-training', 'data', 'training.json')
 
+ACTIVITY_KEYS = ('date', 'name', 'miles', 'moving_min', 'gain_ft', 'pack_lb')
+
+
 def load(*parts):
     with open(os.path.join(ROOT, *parts), encoding='utf-8') as f:
         return json.load(f)
@@ -129,7 +132,8 @@ def project(weeks, rows, plan, through):
 def main():
     plan = load('pct-training', 'data', 'plan.json')
     acts = load('pct-training', 'data', 'activities.json')
-    rows = sorted(acts['activities'], key=lambda a: a['date'])
+    # Titles and numbers only (CLAUDE.md, Strava): a row carrying anything else (description, map, start point) is not passed on.
+    rows = sorted(({k: a.get(k) for k in ACTIVITY_KEYS} for a in acts['activities']), key=lambda a: a['date'])
     unit = plan['unit_miles']
 
     weeks = []
