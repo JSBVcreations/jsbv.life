@@ -170,7 +170,7 @@ async function renderHealth() {
   ])); }
   for (const d of daily.datasets.filter((x) => x.site && x.site.group)) cards.push(el('div', { className: 'card' }, [el('h3', { text: d.name }),
     linkRow([[() => openInExplorer([[d.id, d.metrics[0].id, null, [], false]], d.offset, d.end), 'Chart it']])]));
-  if (PRIV.box && !daily.datasets.some((x) => x.site && x.site.group)) cards.push(el('div', { className: 'card' }, [el('h3', { text: 'Private' }), linkRow([['#data', 'Unlock on Raw']])]));
+  if (!PRIV.open && !daily.datasets.some((x) => x.site && x.site.group)) cards.push(el('div', { className: 'card' }, [el('h3', { text: 'Private' }), linkRow([['#data', 'Unlock on Raw']])]));
   $('#h-cards').replaceChildren(...cards);
 }
 function renderProjects() {
