@@ -75,6 +75,8 @@ body {
   padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
 }
 .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px; }
+.wrap > main { display: grid; gap: inherit; min-width: 0; }   /* site.js moves the page body into <main>: keep the same spacing */
+main:focus { outline: none; }
 h1 {
   font-family: var(--f-display); font-weight: 400; margin: 0; font-size: clamp(2.2rem, 7vw, 4.6rem); line-height: 1; letter-spacing: 0.02em;
   color: var(--hot); text-shadow: 0 0 6px var(--violet), 0 0 18px var(--violet), 0 0 42px rgba(155,123,255,0.5);
@@ -97,6 +99,17 @@ section > * { min-width: 0; }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart text { font: 400 11px var(--f-data); fill: var(--dim); }
 
+/* ---------------------------------------------------------------- focus + skip link (accessibility; site.js adds the link and <main>) */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
+svg :is(a, [tabindex]):focus-visible { outline: none; stroke: var(--hot); stroke-width: 2px; }
+a.skip { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: var(--r-sm); background: var(--panel); color: var(--hot); font: 600 var(--s-1) var(--f-ui); }
+a.skip:focus { top: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* phones and tablets: small controls get a 24px hit area (WCAG 2.2 target size) */
+@media (pointer: coarse) {
+  .seg button, .btn, button.chip, .chips button, .crumbs a { min-height: 24px; min-width: 24px; }
+}
+
 /* ---------------------------------------------------------------- primary nav + breadcrumbs (built by assets/site.js) */
 nav.site.primary, nav.tabs {
   display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 999px; width: fit-content; max-width: 100%;
@@ -106,6 +119,7 @@ nav.site.primary { font: 600 var(--s-0) var(--f-ui); letter-spacing: 0.16em; tex
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); background: rgba(13,11,28,0.86); align-items: center; }
 nav.site.primary .jump-btn { all: unset; cursor: pointer; color: var(--dim); font: 400 1.15rem/1 var(--sym); width: 36px; height: 36px; display: inline-grid; place-items: center; border-radius: 999px; }
 nav.site.primary .jump-btn:hover, nav.site.primary .jump-btn:focus-visible { color: var(--hot); background: rgba(220,216,255,0.06); }
+nav.site.primary .jump-btn:focus-visible { outline: 2px solid var(--step); outline-offset: 2px; }
 html.has-nav nav.ptabs { top: 66px; }
 nav.site.primary a.priv-on { color: #ff7a59; padding: 9px 10px; text-shadow: 0 0 8px #ff7a59; }
 /* jump box (assets/site.js): "/" opens it */
@@ -231,6 +245,7 @@ footer { font-family: var(--f-data); font-size: var(--s-0); color: var(--dim); o
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
   html { scroll-behavior: auto; }
   .tile:hover, .card:hover { transform: none; }
 }

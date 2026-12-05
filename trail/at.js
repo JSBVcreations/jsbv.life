@@ -233,7 +233,7 @@ function renderLogCal() {
       const di = w.ws + c, k = at[di], d = dateOf(di), lab = d.getUTCDate() === 1 || c === 0 ? `${MON[d.getUTCMonth()]} ${d.getUTCDate()}` : d.getUTCDate();
       if (k == null) { h += `<div class="ccell void"><div class="dt"><span>${lab}</span></div></div>`; continue; }
       const x = D[k], mi = x.log_miles || 0, rest = x.kind === 'zero' || x.kind === 'skip' || x.kind === 'folded' || x.kind === 'unknown';
-      h += `<div class="ccell${rest ? ' rest' : ''}${di === sel ? ' sel' : ''}" tabindex="0" role="button" data-k="${k}" aria-label="${x.date}, ${f1(mi)} miles, ${esc(x.location || '')}">` +
+      h += `<div class="ccell${rest ? ' rest' : ''}${di === sel ? ' sel' : ''}" tabindex="0" role="button" data-k="${k}" title="${x.date}">` +
         `<div class="dt"><span>${lab} <span style="opacity:.7">· d${x.day}</span></span>${BADGE[x.kind] ? `<em class="${x.kind}">${BADGE[x.kind]}</em>` : ''}</div>` +
         `<div class="bars"><i class="mi${mi > CAP ? ' over' : ''}" style="height:${Math.min(100, mi / CAP * 100)}%"></i><i class="st" style="height:${Math.min(100, (x.phone_steps || 0) / stMax * 100)}%"></i><i class="hr" style="height:${Math.min(100, (x.moving_h || 0) / hrMax * 100)}%"></i></div>` +
         `<div class="num"><b>${x.kind === 'unknown' ? '?' : f1(mi)}</b> mi</div>` +

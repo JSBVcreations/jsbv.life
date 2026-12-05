@@ -106,7 +106,7 @@ td .b { display: inline-block; height: 8px; vertical-align: middle; margin-right
   <section data-tab="people">
     <div class="top"><h2>People</h2><div class="ctl" id="pp-sort"></div></div>
     <div class="split">
-      <div class="plist" id="pp-list" role="list"></div>
+      <div class="plist" id="pp-list" role="group" aria-label="People"></div>
       <div class="pcard" id="pp-card"></div>
     </div>
   </section>
@@ -318,7 +318,7 @@ import { $, el, svg, MON, DOW, fmtInt, fmt1, loadJSON } from '../assets/core.js'
         el('span', { className: 'rk', textContent: r[key] ? i + 1 : '·' }), Object.assign(el('span', { className: 'dot' }), { style: `background:${p.color};box-shadow:0 0 8px ${p.color}` }),
         el('span', { className: 'nm', textContent: nameOf(p) + (ME && p.id === ME.person ? ' (you)' : '') }),
         el('span', { className: 'v', textContent: key === 'm' ? hrs(r.m) : key === 'score' ? (r.days ? r.days + ' d' : '—') : fmtInt(r[key]) })]);
-      btn.setAttribute('aria-pressed', p.id === V.pid); btn.setAttribute('role', 'listitem');
+      btn.setAttribute('aria-pressed', p.id === V.pid);
       btn.onclick = () => { V.pid = p.id; renderPeople(); };
       return btn;
     }));

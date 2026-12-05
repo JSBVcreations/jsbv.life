@@ -236,6 +236,7 @@ footer { font-family: var(--f-ui); }
 #s-log .card { padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 #s-log .card h3 { margin: 0; font-size: var(--s-0); letter-spacing: 0.2em; text-transform: uppercase; }
 #s-log .rows { display: grid; gap: 4px; font-family: var(--f-data); font-size: var(--s-0); }
+#s-log .row.click { min-height: 24px; }
 #s-log .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
 #s-log .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #s-log .row .v { color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -261,7 +262,7 @@ footer { font-family: var(--f-ui); }
     <div class="chips" id="c-states" role="group" aria-label="States"></div>
     <div class="chips" id="c-months" role="group" aria-label="Months"></div>
     <div class="chips" id="c-weeks" role="group" aria-label="Weeks"></div>
-    <div id="strip" role="slider" tabindex="0" aria-label="Stretch of trail. Drag to choose; arrow keys move the stretch along the trail."></div>
+    <div id="strip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="2190" aria-valuenow="0" aria-label="Stretch of trail. Drag to choose; arrow keys move the stretch along the trail."></div>
     <div class="legend"><span><i style="background:rgba(255,179,71,0.5)"></i>elevation</span><span><i style="background:var(--sound)"></i>music that day (taller = more)</span><span><i style="background:rgba(255,63,180,0.18);border:1px solid var(--sound)"></i>chosen stretch</span><span>the Skyland skip is the gap in Virginia</span></div>
     <div class="selbar" id="selbar" aria-live="polite"></div>
   </section>
@@ -305,7 +306,7 @@ footer { font-family: var(--f-ui); }
       <div id="log-hours" class="bd" hidden></div>
       <div id="log-cal" hidden>
         <div class="legend" id="cal-legend"></div>
-        <div class="cal-scroll"><div class="cal" id="cal-grid" role="table" aria-label="Appalachian Trail 2019, one row per week"></div></div>
+        <div class="cal-scroll"><div class="cal" id="cal-grid" role="group" aria-label="Appalachian Trail 2019, one row per week"></div></div>
         <p class="note" id="cal-note"></p>
       </div>
       <div id="log-charts">
@@ -482,6 +483,7 @@ import { $, el, svg, MON, DOW, C as C0, fmtInt as n0, fixed1 as n1, esc, tipAt a
       select(`Miles ${n0(a)}–${n0(a + w)}`, daysInRange(a, a + w), [a, a + w], 'drag'); });
   })();
   function renderSel() {
+    const st = $('#strip'); st.setAttribute('aria-valuemin', 0); st.setAttribute('aria-valuemax', Math.round(AT_MI)); st.setAttribute('aria-valuenow', Math.round(S && S.range ? S.range[0] : 0)); st.setAttribute('aria-valuetext', S ? S.label : 'Whole trail');
     const sel = [...S.days].map((i) => D[i]), mi = sel.reduce((t, d) => t + d.miles, 0), sec = sel.reduce((t, d) => t + d.sec, 0), songs = new Set(); sel.forEach((d) => d.by.forEach((e, t) => { if (e.sec) songs.add(t); }));
     const dates = sel.map((d) => d.date).sort();
     $('#selbar').innerHTML = `<span class="what">${esc(S.label)}</span>` + (dates.length ? `<span>${md(dates[0])}${dates.length > 1 ? ' – ' + md(dates[dates.length - 1]) : ''}</span><span><b>${sel.length}</b> day${sel.length === 1 ? '' : 's'}</span><span><b>${n1(mi)}</b> miles</span><span><b>${mins(sec)}</b> of music</span><span><b>${n0(songs.size)}</b> songs</span>` : '<span>no trail days in this stretch</span>');

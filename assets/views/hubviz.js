@@ -9,7 +9,7 @@ const fig = (W, H, label) => svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img',
 const txt = (x, y, s, { a = 'start', c = C.dim, f = FONT_DATA, w = 400, z = 10 } = {}) => svg('text', { x, y, 'text-anchor': a, fill: c, style: `font:${w} ${z}px ${f}` }, s);
 const path = (pts) => pts.map((p, k) => (p ? (k && pts[k - 1] ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1) : '')).join(' ');
 const series = (L, a, b) => Array.from({ length: b - a + 1 }, (_, k) => { const j = a + k - L.off; return j >= 0 && j < L.n ? L.v[j] : null; });
-const panel = (title, kids, cls = '') => el('section', { className: 'box dash-p ' + cls }, [el('h3', { className: 'dash-h', text: title }), ...kids]);
+const panel = (title, kids, cls = '') => el('section', { className: 'box dash-p ' + cls }, [el('h2', { className: 'dash-h', text: title }), ...kids]);
 const hoverX = (S, W, P, n, fn) => { const hit = svg('rect', { x: P.l, y: 0, width: W - P.l - P.r, height: '100%', fill: 'transparent' }); S.append(hit);
   hit.onmousemove = (ev) => { const bb = S.getBoundingClientRect(), k = Math.round(((ev.clientX - bb.left) * (W / bb.width) - P.l) / ((W - P.l - P.r) / Math.max(1, n - 1))); if (k >= 0 && k < n) tipAt(ev, fn(k)); }; hit.onmouseleave = tipOff; };
 

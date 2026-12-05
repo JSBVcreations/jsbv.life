@@ -97,18 +97,53 @@
       here(nav.dataset.here);
       const crumbs = (nav.dataset.crumb || '').split('|').filter(Boolean);
       if (crumbs.length) {
-        const sec = ALIAS[nav.dataset.here] || nav.dataset.here, trail = mk('div', { className: 'crumbs' }), grp = GROUP[nav.dataset.here];
-        trail.setAttribute('aria-label', 'You are here');
+        const sec = ALIAS[nav.dataset.here] || nav.dataset.here, trail = mk('nav', { className: 'crumbs' }), grp = GROUP[nav.dataset.here];
+        trail.setAttribute('aria-label', 'Breadcrumb');
         const P = PRIMARY.find((p) => p[0] === sec) || PRIMARY[0];
         trail.append(mk('a', { href: href(P[2]), textContent: P[1] }));
         if (grp) trail.append(mk('span', { className: 'sep', textContent: '›', ariaHidden: 'true' }), mk('a', { href: href(grp[1]), textContent: grp[0] }));
-        crumbs.forEach((c, i) => { trail.append(mk('span', { className: 'sep', textContent: '›', ariaHidden: 'true' })); trail.append(mk(i === crumbs.length - 1 ? 'b' : 'span', { textContent: c })); });
+        crumbs.forEach((c, i) => { trail.append(mk('span', { className: 'sep', textContent: '›', ariaHidden: 'true' })); const last = i === crumbs.length - 1; trail.append(mk(last ? 'b' : 'span', { textContent: c, ariaCurrent: last ? 'page' : null })); });
         trail.append(mk('span', { className: 'tabcrumb' }));
         nav.after(trail);
       }
     }
     document.documentElement.classList.add('has-nav');
+    landmarks();
   }
+
+  // ---------------------------------------------------------------- landmarks, skip link, scrollable regions (accessibility)
+  /* Everything after the site nav and breadcrumbs (but not the header or footer) moves into one <main>, so screen readers
+     can jump to the content and every bit of text sits in a landmark. Elements move, not copy: page scripts keep their refs. */
+  function landmarks() {
+    let main = document.querySelector('main');
+    if (!main && navEl) {
+      const box = navEl.parentElement, kids = [...box.children];
+      main = mk('main', { id: 'main' });
+      const from = kids.indexOf(navEl.nextElementSibling?.classList.contains('crumbs') ? navEl.nextElementSibling : navEl) + 1;
+      const body = kids.slice(from).filter((e) => !['HEADER', 'FOOTER', 'SCRIPT', 'TEMPLATE'].includes(e.tagName));
+      if (body.length) { body[0].before(main); main.append(...body); }
+    }
+    if (main && !document.querySelector('a.skip')) { if (!main.id) main.id = 'main'; main.tabIndex = -1;
+      document.body.prepend(mk('a', { className: 'skip', href: '#main', textContent: 'Skip to content', onclick: (ev) => { ev.preventDefault(); main.focus(); } })); }
+  }
+  /* A box that scrolls on its own needs to be reachable by keyboard (axe: scrollable-region-focusable). */
+  function scrollers() {
+    for (const e of document.querySelectorAll('main *, .wrap *')) {
+      if (e.hasAttribute('tabindex') || e.closest('nav') || /^(svg|g|path|rect|circle|text|line|polyline|tspan)$/i.test(e.tagName)) continue;
+      if (e.scrollHeight <= e.clientHeight + 2 && e.scrollWidth <= e.clientWidth + 2) continue;
+      const o = getComputedStyle(e); if (!/(auto|scroll)/.test(o.overflowY + o.overflowX)) continue;
+      if (e.querySelector('a[href], button, input, select, textarea, [tabindex]')) continue;   // already reachable through its contents
+      e.tabIndex = 0;
+      if (!e.getAttribute('role')) { const h = e.closest('section, .box, .card')?.querySelector('h2, h3'); e.setAttribute('role', 'region');
+        const base = `${(h?.textContent || 'Chart').trim().replace(/\s+/g, ' ').slice(0, 50)}, scrolling`, used = new Set([...document.querySelectorAll('[role="region"][aria-label]')].map((x) => x.getAttribute('aria-label')));
+        let name = base; for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
+        e.setAttribute('aria-label', name); }
+    }
+  }
+  /* A chart marked role="img" hides its children from screen readers, so one with focusable marks becomes a labelled group. */
+  function charts() { for (const s of document.querySelectorAll('svg[role="img"]')) if (s.querySelector('a[href], [tabindex]')) s.setAttribute('role', 'group'); }
+  let scT = 0; const scrollLater = () => { clearTimeout(scT); scT = setTimeout(() => { scrollers(); charts(); }, 600); };
+  addEventListener('load', scrollLater); addEventListener('tabchange', scrollLater); addEventListener('hashchange', scrollLater); addEventListener('resize', scrollLater);
 
   // ---------------------------------------------------------------- jump box
   let dlg = null, hits = [], sel = 0;
