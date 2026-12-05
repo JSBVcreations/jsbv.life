@@ -29,8 +29,9 @@
 
 /** Text the Data view shows for a dataset, and which metrics the Lab correlates by default. A sealed private dataset
  * (build_fitness.py fitness_body, build_smoking_log.py) brings its own dashboard tile as group: [label, colour, metric ids],
- * so nothing about it is written into the public page.
- * @typedef {{ blurb?: string, corr?: string[], group?: [string, string, string[]] }} DatasetSite
+ * so nothing about it is written into the public page. per_day lists metrics the Dashboard shows as a daily average
+ * (read by assets/views/report.js; no builder writes it as of Dec 2026).
+ * @typedef {{ blurb?: string, corr?: string[], group?: [string, string, string[]], per_day?: string[] }} DatasetSite
  */
 
 /** One day dataset as build_daily_web.py writes it to meta-log/data/days/<id>.json (and summary.json, cut to 60 days).
@@ -264,23 +265,16 @@
  */
 /** @typedef {{ generated: string, current_season: number, note?: string, totals: { seasons: number, wins: number, levels: number }, seasons: FortniteSeason[] }} Fortnite */
 
-/** One training week in pct-training/data/training.json (build_pct_training.py).
- * @typedef {object} TrainingWeek
- * @property {number} week
- * @property {string} start
- * @property {string} end
- * @property {string} [phase]
- * @property {number | null} [target_miles]
- * @property {number | null} [target_units]
- * @property {number} miles
- * @property {number} [hikes]
- * @property {number} [hours]
- * @property {number} [gain_ft]
- * @property {number} [active_days]
- * @property {number | null} [pack_lb]
- * @property {number | null} [max_pack_lb]
- * @property {string} [note]
- * @property {Record<string, any>} [alt]   the alternative plan's numbers for this week
+/** A plan's target for one week (plan.json, or plan-adjusted.json as TrainingWeek.alt). null targets: no target that week.
+ * @typedef {{ phase: string, note: string, target_units: number | null, target_miles: number | null, pack_lb: number | null }} WeekPlan
+ */
+/** One training week in pct-training/data/training.json (build_pct_training.py): the plan's target and what was hiked (Strava).
+ * @typedef {WeekPlan & {
+ *   week: number, start: string, end: string,
+ *   miles: number, hours: number, gain_ft: number, hikes: number, active_days: number, max_pack_lb: number | null,
+ *   alt?: WeekPlan,
+ *   proj?: WeekPlan   the "Projected" plan, computed by the build from the last 14 days
+ * }} TrainingWeek
  */
 
 /** pct-training/data/training.json (build_pct_training.py). Only the fields the home page reads are spelled out.
@@ -307,7 +301,7 @@
  * @property {number | null} gpa
  * @property {Record<string, number>} v
  * @property {Record<string, number>} n
- * @property {Record<string, [string, number]>} g
+ * @property {Record<string, [string, number, number?, number?]>} g   [letter, percentile] or, graded on under 20 days, [letter, percentile, lo, hi]
  * @property {[string, number]} [artist]
  * @property {{ n: number, mi: number, ft: number }} [hikes]
  */
