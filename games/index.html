@@ -8,19 +8,22 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JSBV.LIFE">
 <meta property="og:title" content="GAME//LOG · JSBV.LIFE">
-<meta property="og:description" content="Every Fortnite season since 2017 on its calendar: level and wins, season by season.">
+<meta property="og:description" content="Daily web games (Map Tap, Krillion, Wordle and more): scores, all-time highs and lows, and what goes with good days. Plus every Fortnite season since 2017.">
 <meta property="og:url" content="https://jsbv.life/games/">
 <meta property="og:image" content="https://jsbv.life/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Every Fortnite season since 2017 on its calendar: level and wins, season by season.">
+<meta name="description" content="Daily web games (Map Tap, Krillion, Wordle and more): scores, all-time highs and lows, and what goes with good days. Plus every Fortnite season since 2017.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="../assets/theme.css">
 <link rel="modulepreload" href="../assets/core.js">
 <style>
-/* Video games. Data: games/data/fortnite.json (scripts/build_fortnite.py: Epic export "Past Seasons" + the season calendar).
-   Tabs (assets/site.js): Fortnite (season timeline), Seasons (table). PlayStation trophies come later as their own tab. */
+/* Video games. Data: games/data/daily.json (scripts/build_daily_games.py → export_public.py: the daily-score export, one row per play)
+   and games/data/fortnite.json (scripts/build_fortnite.py: Epic export "Past Seasons" + the season calendar).
+   Tabs (assets/site.js): Daily (day score + each game over time) · Records (all-time highs and lows, best and worst days) ·
+   Links (every other day metric vs the day score) · Fortnite (season timeline) · Seasons (table). The game toggles are
+   shared by the first three tabs and remembered in this browser. PlayStation trophies come later as their own tab. */
 .ctl { display: flex; flex-wrap: wrap; gap: 8px; }
 .ctl button { font: 600 var(--s-0) var(--f-data); letter-spacing: 0.08em; color: var(--dim); background: none; border: 1px solid var(--grid); padding: 6px 10px; cursor: pointer; min-height: 32px; }
 .ctl button[aria-pressed="true"] { color: var(--void); background: var(--violet); border-color: var(--violet); }
@@ -32,6 +35,26 @@
 th:nth-child(-n+3), td:nth-child(-n+3) { text-align: left; }
 tr.ch td { color: var(--violet); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; border-bottom-color: var(--violet); }
 td .b { display: inline-block; height: 8px; background: var(--violet); vertical-align: middle; margin-right: 6px; box-shadow: 0 0 6px var(--violet); }
+.top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.chips button { font: 500 var(--s-0) var(--f-data); color: var(--dim); background: none; border: 1px solid var(--grid); border-radius: 999px; padding: 4px 10px; cursor: pointer; min-height: 28px; }
+.chips button i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--kc, var(--dim)); opacity: 0.35; vertical-align: 0; }
+.chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--kc, var(--violet)); }
+.chips button[aria-pressed="true"] i { opacity: 1; box-shadow: 0 0 6px var(--kc); }
+.chips button.all { color: var(--ink); }
+.chips small { color: var(--dim); margin-left: 4px; }
+.multi { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 16px; margin-top: 14px; }
+.multi .chart { min-width: 0; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 820px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+td .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+td.l, th.l { text-align: left; }
+td.hi { color: var(--trail); } td.lo { color: var(--heart); }
+td.pos { color: #3ff0ff; } td.neg { color: #ff3fb4; }
+tr.pick { cursor: pointer; }
+tr.pick.on td { background: rgba(155,123,255,0.14); }
+.tall { max-height: 360px; overflow-y: auto; }
+.chart text.ath { fill: var(--trail); } .chart text.atl { fill: var(--heart); }
 </style>
 <body>
 <div class="wrap">
@@ -40,18 +63,51 @@ td .b { display: inline-block; height: 8px; background: var(--violet); vertical-
     <h1 style="margin-top:14px">GAME<span>//LOG</span></h1>
   </header>
   <p class="note" id="err" hidden>Data failed to load.</p>
-  <div class="readout">
-    <div><span>Seasons played</span><strong id="r-seasons">—</strong></div>
-    <div><span>Wins</span><strong id="r-wins" style="color:var(--trail)">—</strong></div>
-    <div><span>Levels</span><strong id="r-levels" style="color:var(--step)">—</strong></div>
-    <div><span>Best season</span><strong id="r-best" style="color:var(--violet)">—</strong></div>
-    <div><span>Now</span><strong id="r-now">—</strong></div>
-  </div>
-  <nav class="ptabs" data-default="fortnite" aria-label="Sections of Video games">
+  <nav class="ptabs" data-default="daily" aria-label="Sections of Video games">
+    <a href="#daily" data-tab="daily" data-alias="scores">Daily</a>
+    <a href="#records" data-tab="records" data-alias="ath">Records</a>
+    <a href="#links" data-tab="links" data-alias="correlations">Links</a>
     <a href="#fortnite" data-tab="fortnite" data-alias="timeline">Fortnite</a>
     <a href="#seasons" data-tab="seasons" data-alias="table">Seasons</a>
   </nav>
+  <section data-tab="daily">
+    <div class="readout">
+      <div><span>Plays</span><strong id="d-plays">—</strong></div>
+      <div><span>Days played</span><strong id="d-days">—</strong></div>
+      <div><span>Avg day score</span><strong id="d-avg" style="color:var(--violet)">—</strong></div>
+      <div><span>Best day</span><strong id="d-best" style="color:var(--trail)">—</strong></div>
+      <div><span>Worst day</span><strong id="d-worst" style="color:var(--heart)">—</strong></div>
+    </div>
+    <div class="chips" data-chips aria-label="Games"></div>
+    <div class="top"><h2>Day score</h2><div class="ctl" id="d-range"></div></div>
+    <div class="chart" id="d-chart"></div>
+    <div class="read" id="d-read" aria-live="polite"></div>
+    <div class="multi" id="d-multi"></div>
+  </section>
+  <section data-tab="records">
+    <div class="chips" data-chips aria-label="Games"></div>
+    <h2>All-time highs and lows</h2>
+    <div class="scroll"><table id="r-table"></table></div>
+    <div class="grid2">
+      <div><h2>Best days</h2><div class="scroll"><table id="r-bestd"></table></div></div>
+      <div><h2>Worst days</h2><div class="scroll"><table id="r-worstd"></table></div></div>
+    </div>
+  </section>
+  <section data-tab="links">
+    <div class="chips" data-chips aria-label="Games"></div>
+    <div class="top"><h2>What goes with good game days</h2><div class="ctl" id="lk-lag"></div></div>
+    <div class="read" id="lk-read"></div>
+    <div class="scroll tall"><table id="lk-table"></table></div>
+    <div class="grid2"><div class="chart" id="lk-scatter"></div><div class="chart" id="lk-split"></div></div>
+  </section>
   <section data-tab="fortnite">
+    <div class="readout">
+      <div><span>Seasons played</span><strong id="r-seasons">—</strong></div>
+      <div><span>Wins</span><strong id="r-wins" style="color:var(--trail)">—</strong></div>
+      <div><span>Levels</span><strong id="r-levels" style="color:var(--step)">—</strong></div>
+      <div><span>Best season</span><strong id="r-best" style="color:var(--violet)">—</strong></div>
+      <div><span>Now</span><strong id="r-now">—</strong></div>
+    </div>
     <h2>Fortnite, on the season calendar</h2>
     <div class="ctl" id="ctl">
       <button data-m="level" aria-pressed="true">LEVEL</button><button data-m="wins" aria-pressed="false">WINS</button>
@@ -67,15 +123,235 @@ td .b { display: inline-block; height: 8px; background: var(--violet); vertical-
     <h2>Season by season</h2>
     <div class="scroll"><table id="tbl"></table></div>
   </section>
-  <footer>Epic Games data export · season calendar</footer>
+  <footer>Daily-score export · Epic Games data export · season calendar</footer>
 </div>
 <script src="../assets/site.js"></script>
 <script type="module">
-import { $, el, svg, epochDay, dateLabel, fmtInt, loadJSON, C } from '../assets/core.js';
+import { $, el, svg, epochDay, dayIndex, iso, dateLabel, fmtInt, fmt1, loadJSON, C, MON, tipAt, tipOff, seg, esc, niceMax } from '../assets/core.js';
+import { loadDaily } from '../assets/daily.js';
+import { corr, bh, quantile, mean, median } from '../assets/stats.js';
 
+const txt = (x, y, s, at) => svg('text', Object.assign({ x, y }, at || {}), s);
+const now = new Date(), todayI = dayIndex(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`);
+
+// ================================================================ DAILY GAMES (games/data/daily.json, one row per play)
+// pct: the play against every play of the same game (scripts/build_daily_games.py): 100 = best ever, 0 = worst, a failed play below every solved one.
+// A day's score = the mean pct of the selected games played that day.
+const [GD, daily] = await Promise.all([loadJSON('data/daily.json', { optional: true }), loadDaily('../', { optional: true })]);
+const PAL = ['#3ff0ff', '#ff3fb4', '#b6ff5c', '#ffb347', '#9b7bff', '#4ea8ff', '#ffd84a', '#00e59b', '#ff8a3d', '#ff6fd8', '#ff4d6d', '#7ee8fa', '#e0b0ff', '#a0ff9f', '#c7a6ff', '#ffe0a3'];
+/** plays, oldest first */
+const P = [];
+if (GD) for (let k = 0; k < GD.n; k++) { const r = Object.fromEntries(GD.cols.map((c) => [c, GD.v[c][k]])); r.d = dayIndex(r.date); P.push(r); }
+const GM = {};
+for (const r of P) (GM[r.game_id] ||= { id: r.game_id, name: r.game, better: r.better, measure: r.measure, plays: [] }).plays.push(r);
+const GAMES = Object.values(GM).sort((a, b) => b.plays.length - a.plays.length || a.name.localeCompare(b.name));
+GAMES.forEach((g, i) => { g.color = PAL[i % PAL.length]; g.unit = g.measure === 'guesses' ? 'guesses' : 'pts'; for (const r of g.plays) r.g = g; });
+// ATH / ATL: the best and worst play of each game (a failed play is the worst; ties go to the earliest)
+const rank = (r) => (!r.solved || r.value == null ? -Infinity : r.g.better === 'high' ? r.value : -r.value);
+for (const g of GAMES) {
+  g.ath = g.plays.reduce((m, r) => (rank(r) > rank(m) ? r : m), g.plays[0]);
+  g.atl = g.plays.reduce((m, r) => (rank(r) < rank(m) ? r : m), g.plays[0]);
+}
+const fmtV = (g, r) => (!r ? '—' : !r.solved && g.measure === 'guesses' ? 'failed' : r.value == null ? '—' : Number.isInteger(r.value) ? fmtInt(r.value) : Math.abs(r.value) < 100 ? r.value.toFixed(2) : fmt1(r.value));
+const fmtN = (g, v) => (v == null ? '—' : Math.abs(v) < 20 && !Number.isInteger(v) ? v.toFixed(2) : fmt1(v));
+
+const KEY = 'jsbv.games.off';
+let OFF; try { OFF = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { OFF = new Set(); }
+const ON = () => GAMES.filter((g) => !OFF.has(g.id));
+const first = P.length ? P[0].d : todayI, last = P.length ? P[P.length - 1].d : todayI;
+const RANGES = { 30: 'LAST 30 DAYS', year: String(new Date().getFullYear()), all: 'ALL' };
+const V = { range: 'year', lag: 0, pick: null, day: null };
+const A = () => Math.max(first, V.range === '30' ? last - 29 : V.range === 'year' ? dayIndex(`${iso(last).slice(0, 4)}-01-01`) : first);
+
+/** day index -> {score, plays[]} for the selected games */
+function days(a = first, b = last) {
+  const on = new Set(ON().map((g) => g.id)), out = new Map();
+  for (const r of P) { if (r.d < a || r.d > b || !on.has(r.game_id)) continue; let o = out.get(r.d); if (!o) out.set(r.d, (o = { d: r.d, plays: [] })); o.plays.push(r); }
+  for (const o of out.values()) o.score = mean(o.plays.map((r) => r.pct));
+  return out;
+}
+const pctTxt = (v) => (v == null ? '—' : fmtInt(v));
+
+function chips() {
+  const sel = ON().length;
+  for (const host of document.querySelectorAll('[data-chips]')) {
+    const all = el('button', { type: 'button', className: 'all', 'aria-pressed': String(sel === GAMES.length), text: sel === GAMES.length ? 'ALL ON' : 'ALL' });
+    all.onclick = () => { OFF.clear(); changed(); };
+    const none = el('button', { type: 'button', className: 'all', 'aria-pressed': 'false', text: 'NONE' });
+    none.onclick = () => { for (const g of GAMES) OFF.add(g.id); changed(); };
+    host.replaceChildren(all, none, ...GAMES.map((g) => {
+      const b = el('button', { type: 'button', 'aria-pressed': String(!OFF.has(g.id)), title: `${g.plays.length} plays · ${g.better === 'high' ? 'higher' : 'fewer/lower'} is better` }, [el('i'), g.name, el('small', { text: String(g.plays.length) })]);
+      b.style.setProperty('--kc', g.color);
+      // click toggles; a double click (or alt-click) shows only this game
+      b.onclick = (ev) => { if (ev.altKey) { for (const o of GAMES) OFF.add(o.id); OFF.delete(g.id); } else if (OFF.has(g.id)) OFF.delete(g.id); else OFF.add(g.id); changed(); };
+      b.ondblclick = () => { for (const o of GAMES) OFF.add(o.id); OFF.delete(g.id); changed(); };
+      return b;
+    }));
+  }
+}
+function changed() { try { localStorage.setItem(KEY, JSON.stringify([...OFF])); } catch { /* private mode */ } V.pick = null; V.day = null; chips(); drawCur(); }
+
+// ---------------------------------------------------------------- daily: day score + each game over time
+function renderDaily() {
+  const a = A(), b = last, D = days(a, b), ds = [...D.values()];
+  const best = ds.reduce((m, o) => (!m || o.score > m.score ? o : m), null), worst = ds.reduce((m, o) => (!m || o.score < m.score ? o : m), null);
+  $('#d-plays').textContent = fmtInt(ds.reduce((s, o) => s + o.plays.length, 0)); $('#d-days').textContent = fmtInt(ds.length);
+  $('#d-avg').textContent = ds.length ? pctTxt(mean(ds.map((o) => o.score))) : '—';
+  $('#d-best').textContent = best ? `${pctTxt(best.score)} · ${dateLabel(best.d).replace(/, \d+$/, '')}` : '—';
+  $('#d-worst').textContent = worst ? `${pctTxt(worst.score)} · ${dateLabel(worst.d).replace(/, \d+$/, '')}` : '—';
+  seg($('#d-range'), Object.entries(RANGES), V.range, (k) => { V.range = k; renderDaily(); });
+  const host = $('#d-chart'), W = host.clientWidth;
+  if (W >= 80) {
+    const H = W < 560 ? 220 : 260, pl = 34, pr = 8, pt = 10, pb = 24, n = b - a + 1, bw = (W - pl - pr) / n;
+    const X = (g) => pl + (g - a) * bw, Y = (v) => pt + (1 - v / 100) * (H - pt - pb);
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Day score: mean percentile of the selected games, by day' });
+    for (const v of [0, 25, 50, 75, 100]) root.append(svg('line', { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: C.grid, 'stroke-dasharray': v === 50 ? '3 3' : null }), txt(pl - 6, Y(v) + 4, String(v), { 'text-anchor': 'end' }));
+    for (let g = a; g <= b; g++) { const s = iso(g); if (s.slice(8) === '01' || (g === a && n < 45)) root.append(txt(X(g) + 2, H - 6, MON[+s.slice(5, 7) - 1] + (n < 45 ? ' ' + +s.slice(8) : ''))); }
+    for (const o of ds) {
+      const x = X(o.d), w = Math.max(1, bw - (bw > 4 ? 2 : 0));
+      root.append(svg('rect', { x: x + (bw - w) / 2, y: Y(o.score), width: w, height: Y(0) - Y(o.score), fill: C.violet, 'fill-opacity': V.day === o.d ? 0.95 : 0.45 }));
+      for (const r of o.plays) root.append(svg('circle', { cx: x + bw / 2, cy: Y(r.pct), r: bw > 8 ? 3 : 2, fill: r.g.color, 'fill-opacity': 0.9 }));
+      const hit = svg('rect', { x, y: pt, width: bw, height: H - pt - pb, fill: 'transparent', class: 'hit', tabindex: 0, role: 'button', 'aria-label': dateLabel(o.d) });
+      const pick = () => { V.day = o.d; dayRead(o); };
+      hit.addEventListener('mouseenter', pick); hit.addEventListener('click', () => { pick(); renderDaily(); }); hit.addEventListener('focusin', pick);
+      root.append(hit);
+    }
+    host.replaceChildren(root);
+  }
+  const pickD = V.day != null && D.get(V.day) ? D.get(V.day) : ds[ds.length - 1];
+  if (pickD) dayRead(pickD); else $('#d-read').textContent = ON().length ? 'No plays in this range.' : 'Every game is off. Turn one on above.';
+  // one small chart per selected game: raw score (up = better), ATH and ATL marked
+  $('#d-multi').replaceChildren(...ON().map((g) => { const box = el('div', { className: 'chart' }); requestAnimationFrame(() => mini(box, g, a, b)); return box; }));
+}
+function dayRead(o) {
+  const ps = o.plays.slice().sort((x, y) => y.pct - x.pct);
+  $('#d-read').innerHTML = `<b>${dateLabel(o.d)}</b> · day score <b>${pctTxt(o.score)}</b> from ${ps.length} game${ps.length === 1 ? '' : 's'}<br>` +
+    ps.map((r) => `<span style="color:${r.g.color}">${esc(r.game)}</span> ${fmtV(r.g, r)}${r.g.unit === 'guesses' && r.solved ? ' guesses' : ''} (${pctTxt(r.pct)})${r === r.g.ath ? ' <b style="color:var(--trail)">ATH</b>' : r === r.g.atl ? ' <b style="color:var(--heart)">ATL</b>' : ''}`).join(' · ');
+}
+function mini(host, g, a, b) {
+  const W = host.clientWidth; if (W < 60) return;
+  const H = 130, pl = 40, pr = 8, pt = 22, pb = 16;
+  const rs = g.plays.filter((r) => r.d >= a && r.d <= b && r.value != null);
+  const vals = g.plays.filter((r) => r.value != null).map((r) => r.value);
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${g.name}, each play` });
+  root.append(txt(0, 12, g.name.toUpperCase(), { fill: g.color }), txt(W - pr, 12, `${g.better === 'high' ? '▲ higher' : '▼ lower'} is better`, { 'text-anchor': 'end' }));
+  if (!vals.length) { host.replaceChildren(root); return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals); if (lo === hi) { lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const X = (d) => pl + (d - a) / Math.max(1, b - a) * (W - pl - pr);
+  const Y = (v) => { const t = (v - lo) / (hi - lo); return pt + (g.better === 'high' ? 1 - t : t) * (H - pt - pb); };   // up = better
+  for (const v of [lo + pad, hi - pad]) root.append(svg('line', { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: C.grid }), txt(pl - 4, Y(v) + 4, Math.abs(v) >= 10000 ? Math.round(v / 1000) + 'k' : fmtN(g, v), { 'text-anchor': 'end' }));
+  const md = median(vals); root.append(svg('line', { x1: pl, x2: W - pr, y1: Y(md), y2: Y(md), stroke: C.dim, 'stroke-dasharray': '2 3', 'stroke-opacity': 0.6 }));
+  let d = ''; for (const r of rs) d += (d ? 'L' : 'M') + X(r.d).toFixed(1) + ' ' + Y(r.value).toFixed(1);
+  if (d) root.append(svg('path', { d, fill: 'none', stroke: g.color, 'stroke-width': 1.4, 'stroke-opacity': 0.7 }));
+  for (const r of g.plays.filter((x) => x.d >= a && x.d <= b)) {
+    const failed = !r.solved, y = r.value == null ? H - pb : Y(r.value);   // a failed play sits at the bottom (worst)
+    const c = svg('circle', { cx: X(r.d), cy: y, r: r === g.ath || r === g.atl ? 4 : 2.5, fill: failed ? 'none' : g.color, stroke: failed ? C.heart : 'none', class: 'hit' });
+    c.addEventListener('mousemove', (ev) => tipAt(ev, `<b>${esc(g.name)}</b> #${esc(r.puzzle || '')} · ${dateLabel(r.d)} ${r.time}<br>${fmtV(g, r)}${failed ? '' : ' ' + g.unit} · percentile ${pctTxt(r.pct)}`)); c.addEventListener('mouseleave', tipOff);
+    root.append(c);
+  }
+  for (const [r, cls, lab] of [[g.ath, 'ath', 'ATH'], [g.atl, 'atl', 'ATL']]) {
+    if (!r || r.d < a || r.d > b) continue;
+    const y = r.value == null ? H - pb : Y(r.value), x = X(r.d);
+    root.append(txt(Math.min(W - pr - 60, Math.max(pl, x + 6)), cls === 'ath' ? Math.max(pt + 8, y - 4) : Math.min(H - 2, y + 12), `${lab} ${fmtV(g, r)}`, { class: cls }));
+  }
+  host.replaceChildren(root);
+}
+
+// ---------------------------------------------------------------- records: ATH / ATL per game, best and worst days
+const DS = Object.fromEntries((daily ? daily.datasets : []).map((d) => [d.id, d]));
+const metricAt = (ds, m, g) => { const D = DS[ds]; if (!D) return null; const M = D.metrics.find((x) => x.id === m); const i = g - D.offset; return M && i >= 0 && i < D.n ? M.v[i] : null; };
+function renderRecords() {
+  const head = ['Game', 'Plays', 'Solved', 'Median', 'ATH', 'When', 'ATL', 'When', 'Pctile, last 7 days', 'Last 30 days'];
+  const avgPct = (g, k) => mean(g.plays.filter((r) => r.d > last - k).map((r) => r.pct));
+  $('#r-table').replaceChildren(el('thead', {}, el('tr', {}, head.map((h, i) => el('th', { className: i === 0 || i === 5 || i === 7 ? 'l' : '', text: h })))),
+    el('tbody', {}, ON().map((g) => { const vs = g.plays.filter((r) => r.solved && r.value != null).map((r) => r.value), sol = g.plays.filter((r) => r.solved).length;
+      return el('tr', {}, [el('td', { className: 'l' }, [el('span', { className: 'sw', style: `background:${g.color}` }), g.name, el('small', { text: g.better === 'high' ? ' ▲' : ' ▼', style: 'color:var(--dim)', title: g.better === 'high' ? 'higher is better' : 'lower is better' })]),
+        el('td', { text: fmtInt(g.plays.length) }), el('td', { text: `${Math.round(100 * sol / g.plays.length)}%` }), el('td', { text: fmtN(g, median(vs)) }),
+        el('td', { className: 'hi', text: fmtV(g, g.ath) }), el('td', { className: 'l', text: `${dateLabel(g.ath.d)} · #${g.ath.puzzle || ''}` }),
+        el('td', { className: 'lo', text: fmtV(g, g.atl) }), el('td', { className: 'l', text: `${dateLabel(g.atl.d)} · #${g.atl.puzzle || ''}` }),
+        el('td', { text: pctTxt(avgPct(g, 7)) }), el('td', { text: pctTxt(avgPct(g, 30)) })]); })));
+  const D = [...days().values()], need = Math.min(2, ON().length), ok = D.filter((o) => o.plays.length >= need).sort((x, y) => y.score - x.score);
+  const cols = ['Day', 'Score', 'Games', 'Sleep', 'Steps', 'Best · worst game'];
+  const tbl = (rows) => [el('thead', {}, el('tr', {}, cols.map((h, i) => el('th', { className: i === 0 || i === 5 ? 'l' : '', text: h })))),
+    el('tbody', {}, rows.map((o) => { const ps = o.plays.slice().sort((x, y) => y.pct - x.pct), sl = metricAt('body', 'night_h', o.d) ?? metricAt('body', 'sleep_h', o.d), st = metricAt('move', 'steps', o.d);
+      return el('tr', {}, [el('td', { className: 'l', text: dateLabel(o.d) }), el('td', { text: pctTxt(o.score) }), el('td', { text: String(o.plays.length) }),
+        el('td', { text: sl == null ? '—' : fmt1(sl) + ' h' }), el('td', { text: fmtInt(st) }),
+        el('td', { className: 'l', text: ps.length > 1 ? `${ps[0].game} ${pctTxt(ps[0].pct)} · ${ps[ps.length - 1].game} ${pctTxt(ps[ps.length - 1].pct)}` : `${ps[0].game} ${pctTxt(ps[0].pct)}` })]); }))];
+  $('#r-bestd').replaceChildren(...tbl(ok.slice(0, 7))); $('#r-worstd').replaceChildren(...tbl(ok.slice(-7).reverse()));
+}
+
+// ---------------------------------------------------------------- links: every other day metric vs the day score
+const OTHER = [];
+if (daily) for (const ds of daily.datasets) {
+  if (ds.id === 'games' || ds.id === 'fortnite' || ds.grain !== 'day') continue;   // Fortnite days are season totals spread evenly
+  for (const m of ds.metrics) OTHER.push({ key: ds.id + '.' + m.id, name: m.name, group: ds.name, unit: m.unit, color: m.color || C.step, at: (g) => { const i = g - ds.offset; return i >= 0 && i < ds.n ? m.v[i] : null; } });
+}
+const LAGS = [['-1', 'DAY BEFORE'], ['0', 'SAME DAY'], ['1', 'NEXT DAY']];   // sleep's same day = the night before (it is filed under the morning it ends)
+function linkStats() {
+  const D = days(), ds = [...D.keys()].sort((x, y) => x - y), x = ds.map((g) => D.get(g).score);
+  const hiQ = quantile(x, 0.75), loQ = quantile(x, 0.25), rows = [];
+  // the games' own context: when the first game was played and how many were played
+  const own = [{ key: 'own.hour', name: 'First game at (hour)', group: 'Daily games', unit: 'h', color: C.violet, at: (g) => { const o = D.get(g); if (!o) return null; const h = Math.min(...o.plays.map((r) => +r.time.slice(0, 2) + +r.time.slice(3) / 60)); return Math.round((h < 5 ? h + 24 : h) * 10) / 10; } },
+    { key: 'own.n', name: 'Games played', group: 'Daily games', unit: 'games', color: '#ff6fd8', at: (g) => (D.get(g) ? D.get(g).plays.length : null) }];
+  for (const o of [...own, ...OTHER]) {
+    const lag = o.group === 'Daily games' ? 0 : +V.lag, y = ds.map((g) => o.at(g + lag)), c = corr(x, y);
+    if (!c) continue;
+    const grp = (keep) => mean(ds.map((g, k) => (keep(x[k]) ? y[k] : null)));
+    rows.push({ o, c, good: grp((v) => v >= hiQ), mid: grp((v) => v > loQ && v < hiQ), bad: grp((v) => v <= loQ), x, y, ds });
+  }
+  const q = bh(rows.map((r) => r.c.p)); rows.forEach((r, k) => { r.q = q[k]; });
+  rows.sort((p, s) => Math.abs(s.c.r) - Math.abs(p.c.r));
+  return { rows, hiQ, loQ, nDays: ds.length };
+}
+const f2 = (r) => (r >= 0 ? '+' : '−') + Math.abs(r).toFixed(2).replace(/^0/, '');
+const val = (v, u) => (v == null ? '—' : (Math.abs(v) >= 100 ? fmtInt(v) : fmt1(v)) + (u ? ' ' + u : ''));
+function renderLinks() {
+  seg($('#lk-lag'), LAGS, String(V.lag), (k) => { V.lag = +k; V.pick = null; renderLinks(); });
+  const L = linkStats();
+  if (!L.rows.length) { $('#lk-read').textContent = `${L.nDays} game days for these games; links need 20 days that overlap another dataset.`; for (const id of ['#lk-table', '#lk-scatter', '#lk-split']) $(id).replaceChildren(); return; }
+  if (!V.pick || !L.rows.find((r) => r.o.key === V.pick)) V.pick = L.rows[0].o.key;
+  const lagName = V.lag === 0 ? 'same day' : V.lag < 0 ? 'day before' : 'next day';
+  $('#lk-table').replaceChildren(
+    el('thead', {}, el('tr', {}, [el('th', { className: 'l', text: `Metric (${lagName})` }), el('th', { text: 'r' }), el('th', { text: '95%' }), el('th', { text: 'q' }), el('th', { text: 'Best days' }), el('th', { text: 'Middle' }), el('th', { text: 'Worst days' }), el('th', { text: 'n' })])),
+    el('tbody', {}, L.rows.map((r) => { const tr = el('tr', { className: 'pick' + (r.o.key === V.pick ? ' on' : '') }, [
+      el('td', { className: 'l' }, [el('span', { className: 'sw', style: `background:${r.o.color}` }), r.o.name, el('small', { text: ' ' + r.o.group, style: 'color:var(--dim)' })]),
+      el('td', { className: r.q != null && r.q < 0.1 ? (r.c.r > 0 ? 'pos' : 'neg') : '', text: f2(r.c.r) }), el('td', { text: `${f2(r.c.lo)} ${f2(r.c.hi)}` }), el('td', { text: r.q == null ? '—' : r.q < 0.001 ? '<.001' : r.q.toFixed(3).replace(/^0/, '') }),
+      el('td', { text: val(r.good) }), el('td', { text: val(r.mid) }), el('td', { text: val(r.bad) }), el('td', { text: r.c.n })]);
+      tr.onclick = () => { V.pick = r.o.key; renderLinks(); }; return tr; })));
+  const K = L.rows.find((r) => r.o.key === V.pick), kl = K.o.group === 'Daily games' ? 'same day' : lagName;
+  $('#lk-read').innerHTML = `Best days: score <b>${pctTxt(L.hiQ)}+</b> · worst days: <b>${pctTxt(L.loQ)} or less</b> (top and bottom quarter of ${L.nDays} game days) · Spearman r, q after Benjamini–Hochberg<br>` +
+    `<b>day score × ${esc(K.o.name)}</b> (${kl}) · r ${f2(K.c.r)} (${f2(K.c.lo)} to ${f2(K.c.hi)}) · ${K.c.n} days · best days ${val(K.good, K.o.unit)} · middle ${val(K.mid, K.o.unit)} · worst days ${val(K.bad, K.o.unit)}`;
+  const host = $('#lk-scatter'), W = host.clientWidth;
+  if (W >= 60) {
+    const pts = K.ds.map((g, k) => [K.y[k], K.x[k], g]).filter(([u, v]) => u != null && v != null);
+    const H = 240, pl = 40, pr = 8, pt = 8, pb = 30, xs = pts.map((p) => p[0]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), X = (v) => pl + (v - x0) / ((x1 - x0) || 1) * (W - pl - pr), Y = (v) => pt + (1 - v / 100) * (H - pt - pb);
+    const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Day score against ${K.o.name}` });
+    for (const v of [0, 25, 50, 75, 100]) root.append(svg('line', { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: C.grid }), txt(pl - 6, Y(v) + 4, String(v), { 'text-anchor': 'end' }));
+    for (let k = 0; k <= 4; k++) { const v = x0 + (x1 - x0) * k / 4; root.append(txt(X(v), H - 16, val(v), { 'text-anchor': k === 4 ? 'end' : k ? 'middle' : 'start' })); }
+    root.append(txt(W - pr, H - 2, `${K.o.name} (${kl})`, { 'text-anchor': 'end', fill: C.ink }));
+    for (const [u, v, g] of pts) { const c = svg('circle', { cx: X(u), cy: Y(v), r: 3.5, fill: v >= L.hiQ ? C.trail : v <= L.loQ ? C.heart : K.o.color, 'fill-opacity': 0.75, class: 'hit' });
+      c.addEventListener('mousemove', (ev) => tipAt(ev, `<b>${dateLabel(g)}</b><br>${val(u, K.o.unit)} · day score ${pctTxt(v)}`)); c.addEventListener('mouseleave', tipOff); root.append(c); }
+    host.replaceChildren(root);
+  }
+  const sp = $('#lk-split'), W2 = sp.clientWidth;
+  if (W2 >= 60) {
+    const items = [['Best days', K.good, C.trail], ['Middle', K.mid, C.violet], ['Worst days', K.bad, C.heart]], H = 240, pl = 44, pb = 22;
+    const mx = niceMax(Math.max(1e-9, ...items.map((i) => Math.abs(i[1] || 0)))), bw = (W2 - pl) / 3, Y = (v) => 10 + (1 - v / mx) * (H - pb - 10);
+    const root = svg('svg', { viewBox: `0 0 ${W2} ${H}`, role: 'img', 'aria-label': `${K.o.name}: average on best, middle and worst days` });
+    for (let k = 0; k <= 4; k++) { const v = mx * k / 4; root.append(svg('line', { x1: pl, x2: W2, y1: Y(v), y2: Y(v), stroke: C.grid }), txt(pl - 6, Y(v) + 4, val(v), { 'text-anchor': 'end' })); }
+    items.forEach(([lab, v, col], k) => { const x = pl + k * bw;
+      if (v != null && v > 0) root.append(svg('rect', { x: x + bw * 0.2, y: Y(v), width: bw * 0.6, height: Y(0) - Y(v), fill: col, 'fill-opacity': 0.8 }), txt(x + bw / 2, Y(v) - 4, val(v), { 'text-anchor': 'middle', fill: C.ink }));
+      root.append(txt(x + bw / 2, H - 6, lab, { 'text-anchor': 'middle' })); });
+    sp.replaceChildren(root);
+  }
+}
+
+// ================================================================ FORTNITE (games/data/fortnite.json)
 const today = Math.floor(Date.now() / 864e5);
-const D = await loadJSON('data/fortnite.json', { optional: true });
-if (!D) { $('#err').hidden = false; SiteTabs.start(); throw new Error('games/data/fortnite.json did not load'); }
+const D = (await loadJSON('data/fortnite.json', { optional: true })) || { seasons: [], totals: {} };
+if (!D.seasons.length) $('#err').hidden = false;
 
 const S = D.seasons.map((s) => ({ ...s, a: epochDay(s.start), b: s.end ? epochDay(s.end) : Math.max(today, epochDay(s.start) + 1) }));
 for (const s of S) s.wpw = s.wins != null ? s.wins / Math.max(1, (s.b - s.a + 1) / 7) : null;
@@ -87,7 +363,7 @@ $('#r-best').textContent = best ? `${best.name}, level ${best.level}` : '—'; $
 
 const CH_COL = { 'Chapter 1': '#6b6880', 'Chapter 3': C.step, 'Chapter 4': C.trail, 'Chapter 5': C.climb, 'Chapter 6': C.sound, 'Chapter 7': C.violet };
 const M = { level: ['Level', 'level'], wins: ['Wins', 'wins'], wpw: ['Wins per week', 'wins / week'] };
-const V = { m: 'level', span: 'recent', on: null };
+const FV = { m: 'level', span: 'recent', on: null };
 const range = (s) => `${dateLabel(s.start)} – ${s.end ? dateLabel(s.end) : 'now'}`;
 
 function readOf(s) {
@@ -97,18 +373,18 @@ function readOf(s) {
     + `Level ${s.level} · ${s.wins} wins (${s.wpw.toFixed(1)} a week)${s.theme ? ' · ' + s.theme : ''}`;
 }
 
-function draw() {
+function drawFortnite() {
   const host = $('#chart'), W = host.clientWidth; if (W < 80) return;
-  const rows = S.filter((s) => V.span === 'all' || s.a >= epochDay('2021-12-01'));
+  const rows = S.filter((s) => FV.span === 'all' || s.a >= epochDay('2021-12-01'));
   const H = W < 560 ? 270 : 330, padL = 40, padR = 12, top = 40, bot = 26, ih = H - top - bot;
   const x0 = Math.min(...rows.map((s) => s.a)), x1 = Math.max(...rows.map((s) => s.b));
   // On "all", squeeze the empty 2019–2021 gap so 2018 doesn't take half the width.
-  const gapA = epochDay('2019-03-15'), gapB = epochDay('2021-11-15'), squeeze = V.span === 'all';
+  const gapA = epochDay('2019-03-15'), gapB = epochDay('2021-11-15'), squeeze = FV.span === 'all';
   const t = (d) => squeeze && d > gapA ? (d >= gapB ? d - (gapB - gapA) + 60 : gapA + (d - gapA) * 60 / (gapB - gapA)) : d;
   const X = (d) => padL + (t(d) - t(x0)) / (t(x1) - t(x0)) * (W - padL - padR);
-  const vals = rows.map((s) => s[V.m]).filter((v) => v != null), vmax = Math.max(1, ...vals) * 1.08;
+  const vals = rows.map((s) => s[FV.m]).filter((v) => v != null), vmax = Math.max(1, ...vals) * 1.08;
   const Y = (v) => top + ih - (v / vmax) * ih;
-  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${M[V.m][0]} per Fortnite season` });
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${M[FV.m][0]} per Fortnite season` });
   // chapter bands + labels
   const chs = []; for (const s of rows) { const c = chs[chs.length - 1]; if (c && c.ch === s.chapter) c.b = s.b; else chs.push({ ch: s.chapter, a: s.a, b: s.b }); }
   chs.forEach((c, i) => {
@@ -123,7 +399,7 @@ function draw() {
     root.append(svg('line', { x1: padL, x2: W - padR, y1: Y(v), y2: Y(v), stroke: C.grid }));
     root.append(svg('text', { x: padL - 6, y: Y(v) + 4, 'text-anchor': 'end' }, step < 1 ? v.toFixed(1) : String(v)));
   }
-  root.append(svg('text', { x: padL, y: 12, fill: C.ink }, M[V.m][0].toUpperCase() + ' AT SEASON END'));
+  root.append(svg('text', { x: padL, y: 12, fill: C.ink }, M[FV.m][0].toUpperCase() + ' AT SEASON END'));
   // years along the bottom
   for (let y = new Date(x0 * 864e5).getUTCFullYear() + 1; y <= new Date(x1 * 864e5).getUTCFullYear(); y++) {
     const d = epochDay(`${y}-01-01`); if (squeeze && d > gapA && d < gapB) continue;
@@ -132,16 +408,16 @@ function draw() {
   }
   // season bars
   for (const s of rows) {
-    const v = s[V.m], x = X(s.a) + 1, w = Math.max(2, X(s.b) - X(s.a) - 2), col = CH_COL[s.chapter] || C.dim;
+    const v = s[FV.m], x = X(s.a) + 1, w = Math.max(2, X(s.b) - X(s.a) - 2), col = CH_COL[s.chapter] || C.dim;
     const g = svg('g');
     if (v == null) {
-      g.append(svg('rect', { class: 's' + (V.on === s ? ' on' : ''), x, y: top + ih - 6, width: w, height: 6, fill: 'none', stroke: col, 'stroke-dasharray': '3 3' }));
+      g.append(svg('rect', { class: 's' + (FV.on === s ? ' on' : ''), x, y: top + ih - 6, width: w, height: 6, fill: 'none', stroke: col, 'stroke-dasharray': '3 3' }));
     } else {
-      g.append(svg('rect', { class: 's' + (V.on === s ? ' on' : ''), x, y: Y(v), width: w, height: top + ih - Y(v), fill: col, 'fill-opacity': 0.75 }));
-      if (w > 30) g.append(svg('text', { class: 'lab', x: x + w / 2, y: Y(v) - 4, 'text-anchor': 'middle' }, V.m === 'wpw' ? v.toFixed(1) : String(v)));
+      g.append(svg('rect', { class: 's' + (FV.on === s ? ' on' : ''), x, y: Y(v), width: w, height: top + ih - Y(v), fill: col, 'fill-opacity': 0.75 }));
+      if (w > 30) g.append(svg('text', { class: 'lab', x: x + w / 2, y: Y(v) - 4, 'text-anchor': 'middle' }, FV.m === 'wpw' ? v.toFixed(1) : String(v)));
     }
     g.append(svg('rect', { x, y: top, width: w, height: ih, fill: 'transparent', class: 'hit', tabindex: 0, role: 'button', 'aria-label': `${s.chapter} ${s.season} ${s.name}` }));
-    const pick = () => { V.on = s; $('#read').innerHTML = readOf(s); for (const r of root.querySelectorAll('rect.on')) r.classList.remove('on'); g.firstChild.classList.add('on'); };
+    const pick = () => { FV.on = s; $('#read').innerHTML = readOf(s); for (const r of root.querySelectorAll('rect.on')) r.classList.remove('on'); g.firstChild.classList.add('on'); };
     g.addEventListener('mouseenter', pick); g.addEventListener('click', pick); g.addEventListener('focusin', pick);
     root.append(g);
   }
@@ -164,11 +440,18 @@ function table() {
 }
 
 for (const b of $('#ctl').querySelectorAll('button')) b.addEventListener('click', () => {
-  const k = b.dataset.m ? 'm' : 'span'; V[k] = b.dataset[k];
+  const k = b.dataset.m ? 'm' : 'span'; FV[k] = b.dataset[k];
   for (const o of $('#ctl').querySelectorAll(`button[data-${k}]`)) o.setAttribute('aria-pressed', String(o === b));
-  draw(); if (V.on) $('#read').innerHTML = readOf(V.on);
+  drawFortnite(); if (FV.on) $('#read').innerHTML = readOf(FV.on);
 });
-table();
-addEventListener('tabchange', draw); addEventListener('resize', draw);
-SiteTabs.start(); draw();
+if (S.length) table();
+
+// ================================================================ wiring
+const R_ = { daily: renderDaily, records: renderRecords, links: renderLinks, fortnite: () => { if (S.length) drawFortnite(); } };
+function drawCur() { const k = SiteTabs.current; if (R_[k]) R_[k](); }
+if (!P.length) $('#err').hidden = false;
+chips();
+addEventListener('tabchange', drawCur);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawCur, 120); });
+SiteTabs.start(); drawCur();
 </script>

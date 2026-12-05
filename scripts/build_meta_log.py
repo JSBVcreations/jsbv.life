@@ -2,7 +2,7 @@
 """Build meta-log/data/daily.json: one day-indexed file joining every dataset on the site.
 
 Reads only files already in this repo (step-song/data, photo-library/data, games/data/fortnite.json, meta-log/data/watch.json, calls.json,
-phone.json, breath.json, water.json, writing.json, lifting.json, health.json, astro.json and the git-ignored private/smoking.json and
+phone.json, breath.json, water.json, writing.json, games.json (daily games), lifting.json, health.json, astro.json and the git-ignored private/smoking.json and
 private/fitness_body.json), so it never touches raw exports.
 Run it after build_step_song.py / build_at_log.py / the photo snapshot scripts:
 
@@ -221,7 +221,7 @@ if os.path.exists(lrp):
         })
 
 # ---------------------------------------------------------------- watch log (built by scripts/build_watch_log.py)
-for extra in ('watch.json', 'calls.json', 'phone.json', 'breath.json', 'water.json', 'writing.json', 'lifting.json', 'private/smoking.json', 'private/fitness_body.json'):   # build_watch_log / build_call_log / build_phone / build_breath_log / build_water_log / export_public (writing) / build_fitness (lifting) / build_smoking_log
+for extra in ('watch.json', 'calls.json', 'phone.json', 'breath.json', 'water.json', 'writing.json', 'games.json', 'lifting.json', 'private/smoking.json', 'private/fitness_body.json'):   # build_watch_log / build_call_log / build_phone / build_breath_log / build_water_log / export_public (writing, games) / build_fitness (lifting) / build_smoking_log
     wp = os.path.join(OUT, extra)       # meta-log/data/private/ is git-ignored: plain copies of private datasets stay on this machine
     if os.path.exists(wp):
         W = load(wp); W['offset'] = day(W.pop('start'))

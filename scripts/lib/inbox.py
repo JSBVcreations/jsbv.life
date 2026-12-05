@@ -96,6 +96,8 @@ def recognise(path):
             return 'breath', os.path.join(RAW, 'breath'), f'{y}-{m}-{d}-wim-hof.csv'
         if {'date', 'time', 'fill_ml'} <= h:
             return 'water', os.path.join(RAW, 'water'), f'{y}-{m}-Water-Log.csv'
+        if {'game', 'puzzle_number', 'logged_at'} <= h:
+            return 'games', DATA, f'{y}-{m}-{d}-daily-score.csv'
         return None
     if ext == 'numbers':
         if 'export_results' in low or ('wim' in low and 'hof' in low):

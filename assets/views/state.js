@@ -56,7 +56,7 @@ export const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export const linkRow = (/** @type {Array<[string | (() => unknown), string] | Array<string | (() => unknown)>>} */ items) => el('div', { className: 'links' }, items.map(([to, label]) => typeof to === 'function'
   ? el('button', { type: 'button', text: label + ' ▶', onclick: to }) : el('a', { href: to, text: label + ' ▶' })));
 /** @type {Record<string, string>} */
-export const DS_C = { move: '#3ff0ff', exercise: '#00e59b', body: '#ff4d6d', music: '#ff3fb4', photos: '#ffd84a', lightroom: '#ffb347', watch: '#4ea8ff', calls: '#ff8a3d', phone: '#3ff0ff', breath: '#4fe0c0', fortnite: '#c77dff', trail: '#b6ff5c', astro: '#c7a6ff', moon: '#e3e8f4' };
+export const DS_C = { move: '#3ff0ff', exercise: '#00e59b', body: '#ff4d6d', music: '#ff3fb4', photos: '#ffd84a', lightroom: '#ffb347', watch: '#4ea8ff', calls: '#ff8a3d', phone: '#3ff0ff', breath: '#4fe0c0', fortnite: '#c77dff', games: '#9b7bff', trail: '#b6ff5c', astro: '#c7a6ff', moon: '#e3e8f4' };
 
 // ---------------------------------------------------------------- chart tooltip (one for every view on this page)
 const eTip = el('div', { id: 'e-tip', hidden: true }); document.body.append(eTip);

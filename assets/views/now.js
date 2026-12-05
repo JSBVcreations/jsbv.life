@@ -31,7 +31,7 @@ const UMB = [
   ['fitness', 'Fitness', '#3ff0ff', [['move', 'steps'], ['move', 'miles', 0, { strava: true }], ['move', 'elev'], ['lifting', 'sessions'], ['lifting', 'volume'], ['trail', 'log_miles']]],
   ['health', 'Health', '#ff4d6d', [['body', 'sleep_h'], ['breath', 'rounds', 0, { name: 'Wim Hof' }], ['breath', 'avg_hold'], ['water', 'liters']]],
   ['media', 'Media', '#ff3fb4', [['music', 'minutes'], ['watch', 'movies', 0, { name: 'Movies & TV', unit: 'watched', sum: ['movies', 'episodes'], covers: true }], ['calls', 'minutes'],
-    ['photos', 'items', 0, { name: 'Photography' }], ['writing', 'words', 0, { name: 'Writing' }], ['fortnite', 'wins']]],
+    ['photos', 'items', 0, { name: 'Photography' }], ['writing', 'words', 0, { name: 'Writing' }], ['games', 'score', 0, { name: 'Daily games' }], ['fortnite', 'wins']]],
 ];
 /** A row's line: one metric, or several of the same dataset added day by day (a day with none of them stays empty). */
 /** @param {string} d @param {string} m @param {RowOpts} [o] @returns {RowLine} */
@@ -59,7 +59,7 @@ function withStrava(L) {
 // The day page drops the same rows and uses the same names.
 const DAY_HIDE = new Set(['exercise:minutes', 'move:flights', 'body:resting_hr', 'body:walking_hr', 'body:hrv', 'body:hr_low', 'body:hr_high', 'phone:texts', 'phone:texts_out', 'watch:minutes', 'breath:sessions']);
 /** @type {Record<string, string>} */
-const DAY_NAME = { 'breath:rounds': 'Wim Hof rounds', 'writing:words': 'Writing', 'photos:items': 'Photography' };
+const DAY_NAME = { 'breath:rounds': 'Wim Hof rounds', 'writing:words': 'Writing', 'photos:items': 'Photography', 'games:score': 'Daily games score' };
 /** @type {Record<string, string>} */
 const CLUSTER = { move: 'fitness', exercise: 'fitness', lifting: 'fitness', trail: 'fitness', body: 'health', breath: 'health', water: 'health', astro: 'sky', moon: 'sky' };
 /** @type {Record<string, string>} */

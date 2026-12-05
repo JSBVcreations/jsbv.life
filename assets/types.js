@@ -207,6 +207,16 @@
  *   finish: (string | null)[], minutes: (number | null)[], music: (string | null)[], src: string[] }} v
  */
 
+/** games/data/daily.json (export_public.py from build_daily_games.py): one column array per field, n plays, oldest first.
+ * pct = the play against every play of that game (100 best, 0 worst, a failed play below every solved one).
+ * @typedef {object} DailyGames
+ * @property {string[]} cols
+ * @property {number} n
+ * @property {{ date: string[], time: string[], game: string[], game_id: string[], puzzle: (string | null)[], score: (number | null)[],
+ *   guesses: (number | null)[], solved: number[], seconds: (number | null)[], hints: (number | null)[], measure: string[],
+ *   better: string[], value: (number | null)[], pct: number[] }} v
+ */
+
 /** One title in meta-log/data/watch-titles.json (build_watch_log.py; who Jack watched with is never read).
  * @typedef {object} WatchTitle
  * @property {string} t                title

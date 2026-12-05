@@ -20,6 +20,7 @@ const DIR = {
   phone: { blurb: 'Cellular calls, texts and mobile data from AT&T, every person an alias.', links: [['phone/', 'Open PHONE//LINES']] },
   moon: { blurb: 'New and full moons, the sign each falls in, and how lit the Moon is every day.', links: [['astro/#lens', 'Data by lunar phase'], ['astro/#sky', 'Sky table']] },
   breath: { blurb: 'Wim Hof breathing sessions: rounds per sitting and how long each breath was held.', links: [] },
+  games: { blurb: 'Daily web games (Map Tap, Krillion, Wordle and more): each play against every play of that game, as a percentile.', links: [['games/#daily', 'Open GAME//LOG']] },
 };
 for (const d of daily.datasets) if (d.site && d.site.blurb && !DIR[d.id]) DIR[d.id] = { blurb: d.site.blurb, links: [] };
 const HIDE_IN_DATA = new Set(['trail', 'fortnite', 'astro']);   // trail lives under Trails; fortnite under the Video games card; astro (the sky) under the Star Log card
@@ -47,7 +48,7 @@ async function gamesCard() {
          el('dt', { text: 'Levels' }), el('dd', { text: num(sum(inYr, 'level')) }), ]
       : [el('dt', { text: 'Seasons played' }), el('dd', { text: String(played.length) }), el('dt', { text: 'Wins' }), el('dd', { text: num(GAMES.totals.wins) }),
          el('dt', { text: 'Levels' }), el('dd', { text: num(GAMES.totals.levels) }), ]),
-    linkRow([['games/', 'Open GAME//LOG'], ...(DS.fortnite ? [[() => openInExplorer([['fortnite', 'wins', null, [], false], ['fortnite', 'level', null, [], false]], DS.fortnite.offset, DS.fortnite.end), 'Chart it']] : [])]),
+    linkRow([['games/#daily', 'Daily games'], ['games/#records', 'Highs and lows'], ['games/#links', 'Links'], ['games/#fortnite', 'Fortnite'], ...(DS.fortnite ? [[() => openInExplorer([['fortnite', 'wins', null, [], false], ['fortnite', 'level', null, [], false]], DS.fortnite.offset, DS.fortnite.end), 'Chart it']] : [])]),
   ]);
 }
 // One table: every dataset, its own last day and how fresh that is, the span's days with data and its main number.
