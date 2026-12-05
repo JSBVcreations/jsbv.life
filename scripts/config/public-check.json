@@ -1,5 +1,5 @@
 {
- "how": "Rules for scripts/check_public.py (lib/privacy.py), run at the end of every update. keys: JSON keys only raw exports carry; a public file holding one is flagged. allow: known false positives, each with why; match by file glob plus key, exact text, or sha (first 12 hex of sha256, so the rule never spells out the value). skip: files not checked (ciphertext).",
+ "how": "Rules for scripts/check_public.py (lib/privacy.py), run at the end of every update. keys: JSON keys only raw exports carry; a public file holding one is flagged. allow: known false positives, each with why; match by file glob plus key, exact text, or sha (first 12 hex of sha256, so the rule never spells out the value). skip: files not checked (ciphertext). never_paths: globs that must never be committed whatever .gitignore says (a file committed before its ignore rule stays tracked and public), each with why.",
  "keys": [
   "ip_addr",
   "ip_addr_decrypted",
@@ -60,5 +60,75 @@
  ],
  "skip": [
   "meta-log/data/private.enc.json"
+ ],
+ "never_paths": [
+  {
+   "glob": "JSBV meta/*",
+   "why": "natal chart source: birth date, time and place"
+  },
+  {
+   "glob": "*astroseek*",
+   "why": "Astro-Seek chart exports carry birth date, time and place in the name and the image"
+  },
+  {
+   "glob": "*horoscope*",
+   "why": "same as above"
+  },
+  {
+   "glob": "meta-log/data/private/*",
+   "why": "plain copies of private datasets; only private.enc.json is published"
+  },
+  {
+   "glob": "meta-log/data/life.private.json",
+   "why": "personal overlay entries for this machine only"
+  },
+  {
+   "glob": "*phone-decoder*",
+   "why": "alias to real name key for PHONE//LINES"
+  },
+  {
+   "glob": "*phone-people*",
+   "why": "call-log numbers and names"
+  },
+  {
+   "glob": "ATT-*/*",
+   "why": "AT&T exports"
+  },
+  {
+   "glob": "phone-records*",
+   "why": "AT&T exports"
+  },
+  {
+   "glob": "call-matches*",
+   "why": "call log joined to AT&T"
+  },
+  {
+   "glob": "Streaming_History_*",
+   "why": "raw Spotify history carries IP addresses"
+  },
+  {
+   "glob": "raw/*",
+   "why": "raw personal exports"
+  },
+  {
+   "glob": "*jsbv-private-key*",
+   "why": "the passphrase and salt for private.enc.json"
+  },
+  {
+   "glob": ".env*",
+   "why": "environment secrets"
+  },
+  {
+   "glob": "*.pem",
+   "why": "private keys"
+  },
+  {
+   "glob": "*.key",
+   "why": "private keys"
+  },
+  {
+   "glob": "*.p12",
+   "why": "certificates with private keys"
+  }
  ]
 }
