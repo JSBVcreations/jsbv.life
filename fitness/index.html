@@ -53,6 +53,7 @@ tr.ses { cursor: pointer; }
 tr.ses:hover td { background: rgba(255,179,71,0.05); }
 tr.ses.open td { color: var(--hot); }
 .ses-b { all: unset; cursor: pointer; }
+@media (pointer: coarse) { .ses-b { display: inline-block; padding-block: 3px; min-height: 24px; box-sizing: border-box; } }
 tr.det td { background: var(--well); padding: 8px 12px; text-align: left; white-space: normal; }
 .sets { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; }
 .sets b { color: var(--ink); font-weight: 600; }

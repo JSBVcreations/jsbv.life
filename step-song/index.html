@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://jsbv.life/step-song/">
 <meta property="og:image" content="https://jsbv.life/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -25,7 +25,7 @@
 body { margin: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 64px; min-height: 100%; }
 body::after { mix-blend-mode: multiply; }
 header { display: grid; gap: 14px; }
-h1 { text-shadow: 0 0 6px var(--sound), 0 0 18px var(--sound), 0 0 42px rgba(255,63,180,0.6); }
+h1 { font-size: clamp(1.4rem, 6.4vw, 4.6rem); text-shadow: 0 0 6px var(--sound), 0 0 18px var(--sound), 0 0 42px rgba(255,63,180,0.6); }
 h1 .sl { color: var(--hot); text-shadow: 0 0 6px var(--step), 0 0 18px var(--step), 0 0 42px rgba(63,240,255,0.6); }
 @media (prefers-reduced-motion: no-preference) { h1 { animation: flicker 7s infinite; } @keyframes flicker { 0%,93%,100% { opacity: 1 } 94% { opacity: .55 } 95% { opacity: 1 } 96.5% { opacity: .7 } 97% { opacity: 1 } } }
 .c-step { color: var(--step); }
@@ -62,6 +62,7 @@ section { gap: 14px; }
 .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
 h2 { font-size: var(--s-2); font-weight: 700; line-height: 1.5; color: inherit; }
 h2 small { font-weight: 400; color: var(--dim); letter-spacing: 0.08em; text-transform: none; margin-left: 10px; font-size: var(--s-1); }
+@media (max-width: 560px) { h2 { flex-wrap: wrap; } h2 small { margin-left: 0; flex-basis: 100%; } }
 .note { font-size: var(--s-0); }
 .seg { display: inline-flex; flex-wrap: wrap; }
 .seg button, .btn { font: 600 var(--s-0)/1 var(--f-ui); letter-spacing: 0.14em; text-transform: uppercase; background: transparent; color: var(--dim); border: 0; cursor: pointer; }

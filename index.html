@@ -39,6 +39,7 @@ nav.sub a[aria-current="page"] { color: var(--step); border-bottom-color: var(--
 .card .links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; font: 600 var(--s-0) var(--f-data); }
 .card .links a, .card .links button { all: unset; cursor: pointer; color: var(--sound); }
 .card .links a:hover, .card .links button:hover, .card .links a:focus-visible, .card .links button:focus-visible { text-decoration: underline; }
+@media (pointer: coarse) { .card .links :is(a, button) { display: inline-block; padding-block: 4px; min-height: 24px; box-sizing: border-box; } }
 .cards.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 section.box { padding: 18px; display: grid; gap: 12px; min-width: 0; }
 section.box > * { min-width: 0; }
@@ -490,6 +491,16 @@ h2.now-when { margin: 0 6px; font: 600 var(--s-3)/1.2 var(--f-ui); letter-spacin
 .hm-lab.stale { color: var(--dim); }
 .hm-lab.all { font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--hot); }
 .hm-c { min-height: 20px; min-width: 0; overflow: hidden; white-space: nowrap; border-radius: 3px; background: rgba(220,216,255,.03); display: grid; place-items: center; cursor: pointer; color: var(--void); font: 600 11px var(--f-data); transition: transform .12s var(--ease); }
+@media (max-width: 560px) {
+  .hm-box { padding: 12px 8px 10px; }
+  .hm { grid-template-columns: minmax(84px, 118px) repeat(var(--n), minmax(0, 1fr)) minmax(48px, auto) minmax(0, auto); gap: 2px; }
+  .hm-c { font-size: 9px; letter-spacing: -0.02em; min-height: 24px; }
+  .hm-play { width: 24px; height: 24px; }
+  .now-nav:not(:has(> :nth-child(4))) { flex-wrap: nowrap; }   /* just ‹ date ›: keep the arrows beside the date */
+  .now-nav .btn { min-height: 36px; flex: 0 0 auto; }
+  h2.now-when { flex: 1 1 0; min-width: 0; margin: 0; font-size: var(--s-2); }
+  .card .links { gap: 2px 14px; }
+}
 .hm-c:hover { outline: 1px solid var(--hot); z-index: 1; }
 .hm-c:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; z-index: 2; }
 .hm-c.none { background: repeating-linear-gradient(135deg, transparent 0 3px, rgba(138,132,184,.14) 3px 4px); cursor: default; }

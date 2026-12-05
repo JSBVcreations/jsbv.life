@@ -75,7 +75,7 @@ body {
   margin: 0; font-family: var(--f-ui); font-size: var(--s-1); line-height: 1.5;
   padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));
 }
-.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 22px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }   /* one track that never grows past the screen */
 .wrap > main { display: grid; gap: inherit; min-width: 0; }   /* site.js moves the page body into <main>: keep the same spacing */
 main:focus { outline: none; }
 h1 {
@@ -109,6 +109,9 @@ a.skip:focus { top: 8px; }
 /* phones and tablets: small controls get a 24px hit area (WCAG 2.2 target size) */
 @media (pointer: coarse) {
   .seg button, .btn, button.chip, .chips button, .crumbs a { min-height: 24px; min-width: 24px; }
+
+  input[type="range"] { min-height: 24px; }
+  input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
 }
 
 /* ---------------------------------------------------------------- primary nav + breadcrumbs (built by assets/site.js) */
@@ -241,6 +244,9 @@ footer { font-family: var(--f-data); font-size: var(--s-0); color: var(--dim); o
   html.has-nav nav.ptabs { top: 8px; }
 }
 @media (max-width: 560px) {
+  h1 { overflow-wrap: anywhere; }
+  .readout { gap: 8px 20px; }
+  .readout strong { font-size: var(--s-2); }
   nav.ptabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }   /* was clipped on phones before the rebuild */
   nav.ptabs a { flex: 0 0 auto; padding: 12px 13px; }
 }
