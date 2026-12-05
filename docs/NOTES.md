@@ -267,9 +267,12 @@ Rule: a page should be about a screen or two tall per tab. Long pages get tabs, 
   log writes nothing.
 
 ## Site-wide housekeeping (audit of Nov 14, 2026)
-- Every real page carries a favicon link (`favicon.svg` at the root, relative path), `theme-color`, and Open Graph tags
-  pointing at `https://jsbv.life/og.png` (1200×630, made from the site fonts). A new page needs the same block after its
-  `<title>`. `404.html` at the root is the not-found page (absolute links, since it is served from any depth).
+- Every real page's head block after `<title>` is written by `scripts/dev/seo.py` (Dec 5): description, canonical,
+  favicon.svg + favicon-32.png + apple-touch-icon.png + site.webmanifest, theme-color, Open Graph and Twitter tags. Each
+  page's share card is `og/<page>.png` (1200×630, `--cards` renders `scripts/dev/og_card.html` in headless Chrome); the
+  home page keeps the hand-made `og.png`. The script also writes `sitemap.xml` and `robots.txt`; account/ is noindex and
+  left out. Description text stays editable in the block: a re-run keeps it. Raster icons: `scripts/dev/icons.sh`.
+  `scripts/tests/test_seo.py` fails when a page drifts from the script. `404.html` at the root is the not-found page (absolute links, since it is served from any depth).
 - The root page sets `document.title` per view (`TITLES`), and only requests `life.private.json` on localhost, so the
   live site makes no request that 404s.
 - `section.box > * { min-width: 0 }` keeps wide tables scrolling inside their box on a phone. Tile dots are 24px targets.
