@@ -13,7 +13,7 @@
     "Fermi":        {"measure": "score",   "better": "low"},
     "Hivemind":     {"measure": "score",   "better": "high"},
     "Noillirk":     {"measure": "score",   "better": "high"},
-    "World Warp":   {"measure": "score",   "better": "low"},
+    "World Warp":   {"measure": "score",   "better": "high"},
     "MedRare":      {"measure": "score",   "better": "high"},
     "Blird":        {"measure": "guesses", "better": "low"}
   }
