@@ -8,13 +8,59 @@ The export stays OUTSIDE this repo (*.numbers and *.csv are git-ignored). Column
 The Note column is never read: the notes are free text and mention people and places.
     Date     is written year-day-month by the app (2025-15-01 = Jan 15, 2025)
     Results  for breathing_basics is one breath-hold per round, "01:30 | 01:03 | 01:36"
+Late nights (Jack, Dec 5 2026): a session started from midnight to 4:59 AM counts toward the day before, since it
+means he was up late. The time comes from the Date cell ("2025-15-01 01:30", "...T01:30:00Z") or a Time column when
+the export has one; a UTC time or offset is turned into New York time first. A row with no time stays on its date.
 Only breathing_basics rows are used; the handful of cold-shower and push-up rows are skipped.
 A .csv needs nothing extra. A .numbers file needs:  pip3 install numbers-parser
+
+Inputs:  Wim Hof export_results.numbers or .csv (outside the repo, git-ignored)
+Outputs: meta-log/data/breath.json
+Privacy: breathwork rule: the Note column is never read.
 """
 import sys, os, re, json, csv, datetime as dt
+from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'meta-log', 'data', 'breath.json')
+TZ = ZoneInfo('America/New_York')
+LATE = 5                                  # sessions before 5 AM belong to the night before
+
+
+def time_of(s):
+    """'01:30', '1:30:05 AM', '01:30:00Z', '01:30-05:00' → (hour, minute, utc offset in minutes or None); None if no time."""
+    m = re.fullmatch(r'(\d{1,2}):(\d\d)(?::\d\d(?:\.\d+)?)?\s*([AaPp][Mm])?\s*(Z|[+-]\d\d:?\d\d)?', s.strip())
+    if not m: return None
+    h, mi = int(m[1]), int(m[2])
+    if m[3]:
+        if not 1 <= h <= 12: return None
+        h = h % 12 + (12 if m[3].lower() == 'pm' else 0)
+    if h > 23 or mi > 59: return None
+    off = None
+    if m[4]:
+        z = m[4].replace(':', '')
+        off = 0 if z == 'Z' else (1 if z[0] == '+' else -1) * (int(z[1:3]) * 60 + int(z[3:5]))
+    return h, mi, off
+
+
+def session_day(cell, tcell=None):
+    """(day it counts toward, moved?): its year-DAY-month date, moved back one day when it started before 5 AM; None if unreadable."""
+    m = re.fullmatch(r'(\d{4})-(\d\d)-(\d\d)(?:[ T](.+))?', str(cell or '').strip())
+    if not m: return None
+    try: date = dt.date(int(m[1]), int(m[3]), int(m[2]))                     # year-DAY-MONTH
+    except ValueError: return None
+    t = time_of(m[4]) if m[4] else None
+    if m[4] and t is None: return None                                        # a time we can't read: skip, don't guess
+    if t is None and tcell not in (None, ''):
+        t = time_of(tcell.strftime('%H:%M') if isinstance(tcell, (dt.time, dt.datetime)) else str(tcell))
+    if t is None: return date, False
+    h, mi, off = t
+    if off is not None:                                                       # an absolute time: read it in New York
+        local = dt.datetime(date.year, date.month, date.day, h, mi, tzinfo=dt.timezone(dt.timedelta(minutes=off))).astimezone(TZ)
+        date, h = local.date(), local.hour
+    return (date - dt.timedelta(days=1), True) if h < LATE else (date, False)
+
+
 if len(sys.argv) != 2: sys.exit(__doc__)
 path = sys.argv[1]
 
@@ -27,16 +73,19 @@ else:
 head = [str(h).strip() if h is not None else '' for h in table[0]]
 try: ci = {k: head.index(k) for k in ('Exercise', 'Date', 'Results')}        # Note is deliberately not looked up
 except ValueError as e: sys.exit(f'missing column: {e}')
+ti = head.index('Time') if 'Time' in head else None                         # optional; the Date cell may carry the time instead
 
 sessions = []   # (date, [hold seconds per round])
+late = 0
 for r in table[1:]:
     if r[ci['Exercise']] != 'breathing_basics': continue
-    m = re.fullmatch(r'(\d{4})-(\d\d)-(\d\d)', str(r[ci['Date']] or '').strip())
-    if not m: continue
-    try: date = dt.date(int(m[1]), int(m[3]), int(m[2]))                     # year-DAY-MONTH
-    except ValueError: continue
+    got = session_day(r[ci['Date']], r[ti] if ti is not None and ti < len(r) else None)
+    if got is None: continue
+    date, moved = got
     holds = [int(a) * 60 + int(b) for a, b in re.findall(r'(\d+):(\d\d)', str(r[ci['Results']] or ''))]
-    if holds: sessions.append((date, holds))
+    if holds:
+        sessions.append((date, holds))
+        late += moved
 if not sessions: sys.exit('no breathing sessions found')
 
 start = dt.date(min(s[0] for s in sessions).year, 1, 1); end = max(s[0] for s in sessions); n = (end - start).days + 1
@@ -65,4 +114,4 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, 'w') as f: json.dump(out, f, separators=(',', ':'), ensure_ascii=False)
 allh = [h for _, hs in sessions for h in hs]
 print(f"breath {start} → {end}  sessions={len(sessions):,} rounds={len(allh):,} held={sum(allh) / 3600:.0f} h  avg hold={sum(allh) / len(allh):.0f}s  longest={max(allh)}s "
-      f"on {sum(1 for x in ses if x)} days  → {os.path.relpath(OUT, ROOT)}")
+      f"on {sum(1 for x in ses if x)} days ({late} late-night moved to the day before)  → {os.path.relpath(OUT, ROOT)}")

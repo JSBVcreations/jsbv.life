@@ -2,19 +2,20 @@
    loadData() fills the exports at one of two levels:
      'summary' meta-log/data/summary.json: every dataset's last 60 days, no breakdowns (Home only)
      'full'    every dataset (meta-log/data/days/, assets/daily.js) + life chapters, hand-logged metrics and timelines (every other view)
+   Breakdowns (ds.dims) are not part of either: a view that draws them awaits loadBreakdowns() (main.js does, for Explorer and Lab).
    The exports are live bindings: a view that imports DS sees the full data once loadData('full') has run.
    Their types say what they hold after loadData(): no view reads them before it resolves. */
 // @ts-check
 import { el, DAY, T0, MON, dayIndex, dateLabel, POOL, loadJSON } from '../core.js';
 import { clockMean } from '../stats.js';
 import { moonDataset } from '../moon.js';
-import { loadDaily } from '../daily.js';
+import { loadDaily, loadDims } from '../daily.js';
 /** @typedef {import('../types.js').Dataset} Dataset @typedef {import('../types.js').LoadedDataset} LoadedDataset
     @typedef {import('../types.js').Metric} Metric @typedef {import('../types.js').LifeChapter} LifeChapter
     @typedef {import('../types.js').LifeEntry} LifeEntry @typedef {import('../types.js').Timelines} Timelines
     @typedef {import('../types.js').Timeline} Timeline @typedef {import('../types.js').Manual} Manual
     @typedef {import('../types.js').PrivateBox} PrivateBox @typedef {import('../types.js').SavedKey} SavedKey
-    @typedef {import('../types.js').Daily} Daily */
+    @typedef {import('../types.js').Daily} Daily @typedef {import('../types.js').Dim} Dim */
 /** The home page's daily.json once loaded: every dataset carries from and end. @typedef {Omit<Daily, 'datasets'> & { datasets: LoadedDataset[] }} HomeDaily */
 /** How days group into buckets. @typedef {'day' | 'week' | 'month' | 'year'} Grain */
 /** One metric as a line: values v[i] for day indexes off … off + n − 1.
@@ -79,12 +80,15 @@ export const openBox = async (key) => { const box = /** @type {PrivateBox} */ (P
 export const store = { /** @returns {SavedKey | null} */ get() { for (const s of [() => localStorage, () => sessionStorage]) { try { const v = JSON.parse(s().getItem('jsbv-key') || 'null'); if (v) return v; } catch (e) {} } return null; },
   /** @param {SavedKey} v @param {boolean} keep */ set(v, keep) { try { (keep ? localStorage : sessionStorage).setItem('jsbv-key', JSON.stringify(v)); } catch (e) {} },
   clear() { for (const s of [() => localStorage, () => sessionStorage]) { try { s().removeItem('jsbv-key'); } catch (e) {} } } };
+// The sealed file is only fetched for a browser that kept a key, or when someone types the passphrase (loadBox()).
+/** @returns {Promise<PrivateBox | null>} */
+export const loadBox = async () => (PRIV.box ||= await loadJSON('meta-log/data/private.enc.json', { optional: true }));
 /** @returns {Promise<Dataset[]>} */
 async function privateDatasets() {
-  PRIV.box = await loadJSON('meta-log/data/private.enc.json', { optional: true });
-  if (!PRIV.box || !window.crypto || !crypto.subtle) return [];
   const saved = store.get();
-  if (!saved || saved.salt !== PRIV.box.salt) return [];
+  if (!saved || !window.crypto || !crypto.subtle) return [];
+  const sealed = await loadBox();
+  if (!sealed || saved.salt !== sealed.salt) return [];
   try { const box = await openBox(await crypto.subtle.importKey('raw', b64d(saved.k), 'AES-GCM', false, ['decrypt'])); PRIV.open = true; return box.datasets; }
   catch (e) { store.clear(); return []; }
 }
@@ -123,7 +127,7 @@ async function build(want) {
   for (const x of priv) { dd.datasets.push(structuredClone(x)); PRIV.ids.push(x.id); }
   // Minutes read better as hours once they are summed over months.
   for (const ds of dd.datasets) for (const m of ds.metrics) if (m.unit === 'min') {
-    m.unit = 'h'; m.v = m.v.map((x) => x == null ? null : x / 60);   // a missing day stays missing (null / 60 would be 0)
+    MIN_TO_H.add(ds.id + ':' + m.id); m.unit = 'h'; m.v = m.v.map((x) => x == null ? null : x / 60);   // a missing day stays missing (null / 60 would be 0)
     for (const g of ds.dims || []) if (g.v[m.id]) { const gv = g.v[m.id] = { ...g.v[m.id] }; for (const k in gv) gv[k] = gv[k].map((x) => x == null ? null : x / 60); }
   }
   // Hand-logged metrics become one more dataset; days without an entry are null, not zero.
@@ -160,6 +164,28 @@ async function build(want) {
   for (let i = 0; i <= MAXI + 1; i++) { const t = new Date(T0 + i * DAY);
     YR[i] = t.getUTCFullYear(); MO[i] = YR[i] * 12 + t.getUTCMonth(); WK[i] = Math.floor((i + 3) / 7); DOW[i] = (i + 3) % 7; }   // 2015-01-01 is a Thursday
   daily = /** @type {HomeDaily} */ (dd); DS = ds2; LIFE = life; TLS = tls; level = want;
+}
+
+// ---------------------------------------------------------------- breakdowns
+/** @type {Set<string>} */
+const MIN_TO_H = new Set();   // 'dataset:metric' turned from minutes into hours by build(); their breakdowns get the same
+/** @type {Promise<void> | null} */
+let dimsP = null;
+/** Load every dataset's breakdowns (days/<id>.dims.json) into DS[id].dims, after the full data. Resolves at once once done. */
+export function loadBreakdowns() {
+  return (dimsP ||= (async () => {
+    const [D] = await Promise.all([loadDims(), loadData(true)]);
+    for (const id in D) { const ds = DS[id]; if (!ds) continue;
+      ds.dims = D[id].map((/** @type {Dim} */ g) => {
+        /** @type {Dim['v']} */
+        const v = {};
+        for (const m in g.v) { const h = MIN_TO_H.has(id + ':' + m);
+          /** @type {Dim['v'][string]} */
+          const vm = {};
+          for (const k in g.v[m]) vm[k] = h ? g.v[m][k].map((x) => x == null ? null : x / 60) : g.v[m][k];
+          v[m] = vm; }
+        return { ...g, v }; }); }
+  })().catch((e) => { dimsP = null; throw e; }));
 }
 
 // ---------------------------------------------------------------- lines and ranges
@@ -229,4 +255,4 @@ export function pearson(x, y) {
 
 /** Open the explorer on these series and this range (the explorer module loads on first use). */
 /** @param {Parameters<typeof import('./explore.js').openInExplorer>} args */
-export async function openInExplorer(...args) { await loadData(true); (await import('./explore.js')).openInExplorer(...args); }
+export async function openInExplorer(...args) { await loadBreakdowns(); (await import('./explore.js')).openInExplorer(...args); }

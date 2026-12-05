@@ -21,6 +21,10 @@ Tables:
                src_columns holds their privacy ('public' | 'sealed' | 'private')
 Built in a temp folder and copied in one go, with no journal file left beside it (iCloud-synced folders can corrupt
 a live SQLite file). Stdlib only.
+
+Inputs:  the site's JSON, meta-log/data/private/ (fitness.sqlite, sealed datasets), src_ tables
+Outputs: "jsbv data"/jsbv.sqlite
+Privacy: holds sealed and private data in plain form: never commit or upload it.
 """
 import datetime as dt
 import json

@@ -208,12 +208,22 @@ def test_day_shards_index_and_summary(world):
     daily = sb.read_json('meta-log/data/daily.json')
     idx = sb.read_json('meta-log/data/days/index.json')
     assert [x['id'] for x in idx['datasets']] == [d['id'] for d in daily['datasets']]
+    import hashlib
+    by_id = {d['id']: d for d in daily['datasets']}
     for x in idx['datasets']:
         body = sb.read_text(f'meta-log/data/days/{x["id"]}.json')
-        import hashlib
         assert hashlib.sha1(body.encode()).hexdigest()[:10] == x['v']
+        shard = json.loads(body)
+        assert shard.get('dims', []) == []                       # breakdowns live in <id>.dims.json
+        assert {k: v for k, v in shard.items() if k != 'dims'} == {k: v for k, v in by_id[x['id']].items() if k != 'dims'}
+        if by_id[x['id']].get('dims'):
+            dbody = sb.read_text(f'meta-log/data/days/{x["id"]}.dims.json')
+            assert hashlib.sha1(dbody.encode()).hexdigest()[:10] == x['dv']
+            assert json.loads(dbody) == {'id': x['id'], 'dims': by_id[x['id']]['dims']}
+        else:
+            assert 'dv' not in x
     files = {os.path.basename(f) for f in glob.glob(sb.path('meta-log/data/days/*.json'))}
-    assert files == {x['id'] + '.json' for x in idx['datasets']} | {'index.json'}
+    assert files == {x['id'] + '.json' for x in idx['datasets']} | {x['id'] + '.dims.json' for x in idx['datasets'] if 'dv' in x} | {'index.json'}
     summ = sb.read_json('meta-log/data/summary.json')
     for d in summ['datasets']:
         assert d['n'] <= 60 and all(len(m['v']) == d['n'] for m in d['metrics']) and d['dims'] == []
@@ -227,6 +237,7 @@ def test_stale_shards_are_removed(world, tmp_path):
     out = str(tmp_path / 'd')
     os.makedirs(os.path.join(out, 'days'))
     open(os.path.join(out, 'days', 'gone.json'), 'w').write('{}')
+    open(os.path.join(out, 'days', 'gone.dims.json'), 'w').write('{}')
     bdw.write_daily_web({'generated': 'x', 'start': '2015-01-01', 'datasets': [{'id': 'a', 'offset': 0, 'n': 100, 'metrics': [{'id': 'm', 'v': list(range(100))}], 'dims': []}]}, out)
     assert sorted(os.listdir(os.path.join(out, 'days'))) == ['a.json', 'index.json']
     s = json.load(open(os.path.join(out, 'summary.json')))['datasets'][0]

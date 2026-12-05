@@ -411,6 +411,7 @@ async function loadYear(y) {
 const DL = { left: 40, right: 10, top: 18, laneH: 46 };
 let dayHits = [];
 function drawDay(hover) {
+  if (!H) return;   // hourly.json loads with the Day tab
   const cv = $('daycv'), [g, w, h] = setup(cv), pw = w - DL.left - DL.right, HRS = dayHours(sel), lo = EXTN[sel] || 0;
   const barsH = h - DL.top - DL.laneH - 44, base = DL.top + barsH;
   const st = [], fl = [];
@@ -503,6 +504,7 @@ function renderDayStats() {
 const FL = { left: 74, top: 16, rowH: 15 };
 let fortDays = [];
 function drawFort() {
+  if (!H) return;
   const cv = $('fort'); fortDays = [];
   for (let k = -7; k <= 7; k++) if (sel + k >= 0 && sel + k < ND) fortDays.push(sel + k);
   cv.dataset.h = FL.top + fortDays.length * FL.rowH + 4;
@@ -528,6 +530,7 @@ async function select(di, scroll) {
   renderDayStats(); drawHeat(); drawSignal(); drawFort();
   if (scroll && window.SiteTabs) SiteTabs.show('day');
   if (window.SiteTabs && SiteTabs.current !== 'day') return;   // the day's plays load when the Day tab opens
+  if (!H) { const me = sel; H = await loadHourly().catch(() => null); if (!H || me !== sel) return; drawFort(); }
   const y = dateOf(sel).getUTCFullYear(), loads = [loadYear(y)];
   const yp = dateOf(Math.max(0, sel - 7)).getUTCFullYear(); if (yp !== y) loads.push(loadYear(yp));
   drawDay(); if (dayIndex[sel] || !(playsByYear[y] instanceof Promise)) renderTracklist();
@@ -656,8 +659,10 @@ function wire() {
 }
 
 // ---------- boot
-Promise.all([loadJSON('data/meta.json'), loadJSON('data/hourly.json')]).then(([m, h]) => {
-  M = m; H = h; ND = M.nDays; START = Date.parse(M.start + 'T00:00:00Z');
+// hourly.json (per-hour steps, stairs, miles, listening: ~1 MB) only feeds the Day tab, so it loads when that tab first opens
+const loadHourly = () => loadJSON('data/hourly.json');
+loadJSON('data/meta.json').then((m) => {
+  M = m; H = null; ND = M.nDays; START = Date.parse(M.start + 'T00:00:00Z');
   Object.entries(M.ext || {}).forEach(([d, hrs]) => { EXTD[+d] = hrs; EXTN[+d + 1] = hrs; });
   const j = $('jump'); j.min = M.start; j.max = iso(dateOf(ND - 1));
   computeRoll(); renderTotals(); renderCuts(); wire(); drawCirc();

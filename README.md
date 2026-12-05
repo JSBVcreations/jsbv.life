@@ -4,12 +4,13 @@ Jack's personal data site, https://jsbv.life: a decade of steps, music, photos a
 PCT thru-hike. Static files with no build step, deployed by Vercel from this repo.
 
 ```
-index.html          Home · Fitness · Health · Media · Data (hash views; modules in assets/views/)
-assets/             core.js (shared helpers), theme.css (look + tokens), site.js (nav, page tabs), daily.js, moon.js
+index.html          Now · Projects · Data (hash views; modules in assets/views/)
+assets/             core.js (shared helpers), theme.css (look + tokens), site.js (nav, page tabs), stats.js, daily.js, moon.js
 <page>/             one page each: index.html + data/*.json (step-song, pct-training, trail, astro, sky, fitness, ...)
 meta-log/data/      the root page's data (days/ is what pages load; daily.json is what builders read)
-scripts/            builders, update.py (refresh everything), check_public.py (privacy check), lib/ (shared code)
-docs/               BLUEPRINT.md (whole site on one page), UPDATING.md (every source), NOTES.md (per page)
+status/, account/   STATUS//BOARD and sign-in; api/ + server/ are its Vercel functions (data in Redis, never in the repo)
+scripts/            builders, update.py (refresh everything), check_public.py (privacy check), lib/ (shared code), tests/
+docs/               BLUEPRINT.md (whole site on one page), UPDATING.md (every source), NOTES.md (per page), A11Y.md
 ```
 
 **Run locally:** `python3 -m http.server 8000` from the repo root, then open http://localhost:8000 (`file://` can't fetch).
@@ -22,6 +23,7 @@ For Claude sessions, `CLAUDE.md` is the brief.
 ```
 python3 scripts/build_step_song.py ~/Documents/01-Projects/JSBV-Step-Song/JSBV-Spotify-Data-<date> ~/Documents/01-Projects/JSBV-Step-Song step-song/data
 python3 scripts/build_eras.py
+python3 scripts/build_at_trip.py     # after a STEP//SONG rebuild that changes the AT trip
 python3 scripts/build_trail_radio.py ~/Documents/01-Projects/JSBV-Step-Song/JSBV-Spotify-Data-<date>
 python3 scripts/build_at_log.py "/path/to/2019-AT-SOBO-for-json.xlsx" && python3 scripts/build_at_breakdown.py   # at_log needs pip3 install openpyxl
 ```

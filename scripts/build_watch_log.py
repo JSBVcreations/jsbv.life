@@ -10,6 +10,10 @@ public film details on the Titles sheet (year, director, runtime, IMDb id/rating
 'Where / With', 'Notes', 'Review', 'Themes / Notes' and every other sheet are never read, so no names of
 people and no free-text notes can reach the site. Posters are linked, not copied into the repo.
 Standard library only (an .xlsx is a zip of XML), so it runs with the stock macOS python3.
+
+Inputs:  the watch-list workbook (outside the repo), "jsbv data"/omdb-cache.json
+Outputs: meta-log/data/watch.json, meta-log/data/watch-titles.json
+Privacy: watch rule: Where / With, Notes, Review and Themes / Notes are never read.
 """
 import sys, os, re, json, datetime as dt, collections
 

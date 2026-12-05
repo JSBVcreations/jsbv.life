@@ -106,7 +106,7 @@
  * @property {string} generated
  * @property {string} start            '2015-01-01', day index 0
  * @property {Snapshots} snapshots
- * @property {{ id: string, v: string }[]} datasets
+ * @property {{ id: string, v: string, dv?: string }[]} datasets   dv: hash of <id>.dims.json, when the dataset has breakdowns
  */
 
 /** daily.json's content, as assets/daily.js assembles it in the browser (summary.json has the same shape, minus snapshots).
