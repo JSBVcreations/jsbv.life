@@ -332,6 +332,22 @@
  * @typedef {{ generated: string, note?: string, months: string[], total: number[], artists: { name: string, peak: string, min: number[] }[] }} Eras
  */
 
+/** One number's statistics over a season (build_seasons.py): daily mean, median, SD, the high and its date, the total.
+ * @typedef {object} SeasonStat
+ * @property {string} id               'dataset.metric', e.g. 'move.steps'
+ * @property {string} label
+ * @property {string} unit
+ * @property {'sum' | 'mean'} agg
+ * @property {number} days
+ * @property {number} mean
+ * @property {number} median
+ * @property {number | null} sd
+ * @property {number} max
+ * @property {string} max_date
+ * @property {number | null} total
+ * @property {string} [note]
+ */
+/** A title in a season's movie or show list. @typedef {{ t: string, type: 'movie' | 'tv', year?: number, imdb?: number, poster?: string, id?: string, new?: boolean }} SeasonTitle */
 /** meta-log/data/seasons.json (build_seasons.py), read by assets/seasons.js.
  * @typedef {object} Season
  * @property {string} id
@@ -341,9 +357,10 @@
  * @property {string} through
  * @property {number} days
  * @property {boolean} partial
- * @property {any[]} stats
- * @property {{ hours: number, plays: number, through: string, artists: [string, number][], genres: [string, number][], tracks: [string, number][] }} [music]
- * @property {{ hours: number, movies: number, shows: number, new_shows: number, best: any, movie_list: any[], show_list: any[] }} [watch]
+ * @property {SeasonStat[]} stats
+ * @property {{ hours: number, plays: number, through: string, artists: [string, number][], genres: [string, string, number][], tracks: [string, string, number][] }} [music]
+ *   artists [name, hours] · genres [name, colour, % of time] · tracks [title, artist, full listens]
+ * @property {{ hours: number, movies: number, shows: number, new_shows: number, best: SeasonTitle | null, movie_list: SeasonTitle[], show_list: SeasonTitle[] }} [watch]
  * @property {{ n: number, miles: number, gain_ft: number, max_pack_lb: number }} [hikes]
  */
 /** @typedef {{ generated: string, year: number, through: string, seasons: Season[] }} Seasons */
