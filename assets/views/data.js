@@ -116,6 +116,7 @@ function renderTools() {
     el('div', { className: 'card', style: '--acc:#3ff0ff' }, [el('h3', { text: 'Lab' }), linkRow([['#experiments/links', 'Links'], ['#experiments/shifts', 'Shifts'], ['#experiments/ridge', 'Ridgeline'], ['#experiments/clock', 'Decade clock'], ['#experiments/wimhof', 'Wim Hof'], ['#experiments/eras', 'Musical eras']])]),
     el('div', { className: 'card', style: '--acc:#ff6fd8' }, [el('h3', { text: 'TIME//LINES' }), ...(TLS && TLS.timelines.length ? [el('dl', {}, TLS.timelines.flatMap((t) => [el('dt', { text: t.name }), el('dd', { text: `${t.start} → ${t.end}` })]))] : []), linkRow([['timelines/', 'Open TIME//LINES']])]),
     el('div', { className: 'card', style: '--acc:#b6ff5c' }, [el('h3', { text: 'STATUS//BOARD' }), linkRow([['status/#board', 'Board'], ['status/#table', 'Table']])]),
+    el('div', { className: 'card', style: '--acc:#9b7bff' }, [el('h3', { text: 'COLLEGE//LOAD' }), linkRow([['college/#trend', 'GPA'], ['college/#load', 'Load'], ['college/#roles', 'Roles'], ['college/#data', 'Data by term']])]),
     el('div', { className: 'card', style: '--acc:#9b7bff' }, [el('h3', { text: 'REPORT//CARDS' }), linkRow([['months/', 'Months'], ['months/#seasons', 'Seasons']])]),
     el('div', { className: 'card', style: '--acc:#c7a6ff' }, [el('h3', { text: 'SKY//LOG' }), linkRow([['sky/', 'Wheel'], ['astro/#now', 'Transits now'], ['astro/#lens', 'Data by Moon + retrograde']])]));
 }

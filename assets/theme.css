@@ -35,6 +35,7 @@
 [data-page="account"]       { --tab-accent: #b6ff5c; }
 [data-page="astro"]         { --tab-accent: #c7a6ff; }
 [data-page="body"]          { --tab-accent: #ff4d6d; }
+[data-page="college"]       { --tab-accent: #9b7bff; }
 [data-page="fitness"]       { --tab-accent: #ffb347; }
 [data-page="games"]         { --tab-accent: #9b7bff; }
 [data-page="months"]        { --tab-accent: #9b7bff; --A: #b6ff5c; --B: #3ff0ff; --C: #ffd84a; --D: #ffb347; --F: #ff4d6d; }
