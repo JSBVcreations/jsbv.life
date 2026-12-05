@@ -365,4 +365,48 @@
  */
 /** @typedef {{ generated: string, year: number, through: string, seasons: Season[] }} Seasons */
 
+// ---------------------------------------------------------------- AT 2019 (trail/, read by trail/at.js and assets/phases.js)
+
+/** One day of the 2019 southbound AT log (step-song/data/at2019-log.json, build_at_log.py), joined to the phone's numbers.
+ * kind: hike, nero, zero, skip (a skipped stretch), unknown (no log entry) or folded (merged into another day).
+ * @typedef {object} AtLogDay
+ * @property {number} day
+ * @property {string} date
+ * @property {number} di               day index (from 2015-01-01)
+ * @property {'hike' | 'nero' | 'zero' | 'skip' | 'unknown' | 'folded'} kind
+ * @property {'Hiked' | 'Slackpacked' | 'Skipped'} mode
+ * @property {string} location
+ * @property {number} start_mile
+ * @property {number | null} end_mile
+ * @property {number | null} section_miles
+ * @property {number | null} hiked_miles
+ * @property {number | null} log_miles
+ * @property {number | null} cum_hiked
+ * @property {number} phone_miles
+ * @property {number} phone_steps
+ * @property {number} phone_flights
+ * @property {number} phone_has        hours with any phone data
+ * @property {number | null} phone_mph
+ * @property {number} listen_min
+ * @property {number} active_h
+ * @property {number} dark_h
+ * @property {number} gain_ft
+ * @property {number} moving_h
+ * @property {number} climb_h
+ * @property {number} ma7
+ * @property {number | null} ma7_hiking
+ * @property {number | null} capture   phone miles ÷ logged miles
+ * @property {number | null} missed_mi
+ * @property {number | null} extra_mi
+ * @property {number | null} raw_mph
+ * @property {number | null} adj_mph
+ * @property {number | null} model_h
+ * @property {number | null} model_vs_phone_h
+ * @property {string} [merged_into]
+ * @property {number} [phone_cmp]
+ */
+/** step-song/data/at2019-log.json. stats holds the trip summaries (per-day spreads, phone capture, pace); only days is typed in full.
+ * @typedef {{ source: string, trip: string, direction: string, start: string, end: string, notes: string[], stats: Record<string, any>, days: AtLogDay[] }} AtLog
+ */
+
 export {};
