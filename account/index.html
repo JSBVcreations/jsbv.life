@@ -69,7 +69,7 @@ td select, td input[type="text"] { width: auto; min-width: 140px; padding: 6px 8
       <form id="f-pw">
         <h3>Change password</h3>
         <label>Current <input type="password" name="current" autocomplete="current-password" required></label>
-        <label>New (12+ characters) <input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+        <label>New (8+ characters; 12+ for an admin) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
         <button class="go">Save password</button>
         <p class="msg" aria-live="polite"></p>
       </form>
@@ -89,7 +89,7 @@ td select, td input[type="text"] { width: auto; min-width: 140px; padding: 6px 8
     <form id="f-user">
       <h3>Add an account</h3>
       <label>Username <input type="text" name="name" autocapitalize="none" pattern="[a-z0-9_\-]{2,32}" required></label>
-      <label>Password (12+ characters) <input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Password (8+ characters; 12+ for an admin) <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
       <label>Role <select name="role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
       <button class="go">Add account</button>
       <p class="msg" aria-live="polite"></p>
@@ -156,15 +156,27 @@ async function users() {
     });
     return el('td', {}, [el('div', { className: 'row' }, [sel, nm, save, msg])]);
   };
+  // Admin password reset: sets a new password for that account (members 8+ characters, admins 12+).
+  const resetCell = (u) => {
+    const pw = el('input', { type: 'text', autocomplete: 'off', spellcheck: false, placeholder: u.role === 'admin' ? '12+ characters' : '8+ characters', 'aria-label': `New password for ${u.name}` });
+    const go = el('button', { className: 'ghost', type: 'button', text: 'Set' }), msg = el('span', { className: 'msg' });
+    go.addEventListener('click', async () => {
+      go.disabled = true; msg.className = 'msg'; msg.textContent = '';
+      try { await post(`/api/users?name=${encodeURIComponent(u.name)}`, { password: pw.value }, 'PATCH'); pw.value = ''; msg.className = 'msg ok'; msg.textContent = 'Password set'; }
+      catch (e) { msg.className = 'msg bad'; msg.textContent = e.message; }
+      go.disabled = false;
+    });
+    return el('td', {}, [el('div', { className: 'row' }, [pw, go, msg])]);
+  };
   $('#t-users').replaceChildren(
-    el('thead', {}, el('tr', {}, ['Username', 'Role', 'Created', 'Linked person (phone)', ''].map((h) => el('th', { scope: 'col', text: h })))),
+    el('thead', {}, el('tr', {}, ['Username', 'Role', 'Created', 'Linked person (phone)', 'New password', ''].map((h) => el('th', { scope: 'col', text: h })))),
     el('tbody', {}, U.map((u) => {
       const del = u.name === me.name ? '' : el('button', { className: 'ghost', type: 'button', text: 'Remove' });
       if (del) del.addEventListener('click', async () => {
         if (del.dataset.armed !== '1') { del.dataset.armed = '1'; del.textContent = 'Click again to remove'; return; }
         await api(`/api/users?name=${encodeURIComponent(u.name)}`, { method: 'DELETE' }).catch(() => null); users();
       });
-      return el('tr', {}, [el('td', { text: u.name }), el('td', { text: u.role }), el('td', { text: (u.created || '').slice(0, 10) }), linkCell(u), el('td', {}, del ? [del] : [])]);
+      return el('tr', {}, [el('td', { text: u.name }), el('td', { text: u.role }), el('td', { text: (u.created || '').slice(0, 10) }), linkCell(u), resetCell(u), el('td', {}, del ? [del] : [])]);
     })));
 }
 // Decode: read phone-decoder.json from disk into this tab only, so the picker shows real names. Nothing is uploaded.
