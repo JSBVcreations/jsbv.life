@@ -40,6 +40,9 @@ for path in sorted(glob.glob(os.path.join(SS, 'plays-*.json'))):
         by_month[m][a] += dur
         total[m] += dur
 
+if not by_month:      # no plays yet: keep the last good eras.json rather than crash on min() of nothing
+    raise SystemExit('build_eras: no plays in step-song/data/plays-*.json; eras.json not written')
+
 months = []
 y0, m0 = map(int, min(by_month).split('-')); y1, m1 = map(int, max(by_month).split('-'))
 y, mo = y0, m0

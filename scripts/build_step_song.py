@@ -59,7 +59,10 @@ ZONES = {k: ZoneInfo(v) for k, v in TZ.items()}
 
 # ---------------------------------------------------------------- health
 def load_health(pattern):
-    f = glob.glob(os.path.join(HEALTH, pattern))[0]
+    found = sorted(glob.glob(os.path.join(HEALTH, pattern)))
+    if not found:
+        sys.exit(f'build_step_song: no {pattern} file in {HEALTH}; nothing written (the files already in {OUT} are kept)')
+    f = found[0]
     rows = list(csv.reader(open(f, encoding='utf-8-sig')))[2:]
     grid = [[0.0] * 24 for _ in range(NDAYS)]
     have = [False] * NDAYS
@@ -92,6 +95,8 @@ for r in raw:
         continue
     plays.append(r)
 plays.sort(key=lambda r: r['ts'])
+if not plays:      # an empty or wrong folder must not replace a decade of plays with zeros
+    sys.exit(f'build_step_song: no plays in {SPOTIFY} (Streaming_History_Audio_*.json); nothing written (the files already in {OUT} are kept)')
 EXT = {(date.fromisoformat(k) - START).days: h for k, h in EXTENDED_DAYS.items()}
 EXT_NEXT = {d + 1: h for d, h in EXT.items()}   # following day starts late
 
@@ -234,7 +239,7 @@ def dstr(di): return (START + timedelta(days=di)).isoformat()
 # ---------------------------------------------------------------- cross-cuts
 # Motion index: mean steps/hour in the hours an artist was playing (time-weighted)
 base_num = sum(v[0] for v in artist_motion.values()); base_den = sum(v[1] for v in artist_motion.values())
-baseline = base_num / base_den
+baseline = base_num / base_den if base_den else 0.0
 MIN_DAYS = 5   # an artist must be played on at least 5 different days (avoids one-off binges)
 motion = [(a, v[0] / v[1], v[1] / 3600) for a, v in artist_motion.items()
           if v[1] >= 3 * 3600 and len(artist_days[a]) >= MIN_DAYS]
@@ -371,14 +376,14 @@ for y, arr in by_year.items():
     dump(f'plays-{y}.json', arr)
 genre_time = collections.Counter()
 for a_, sec in artist_total.items(): genre_time[artist_genre[a_]] += sec
-print('genre share', {genre_ids[g]: round(v / sum(genre_time.values()) * 100, 1) for g, v in genre_time.most_common()})
+print('genre share', {genre_ids[g]: round(v / max(1, sum(genre_time.values())) * 100, 1) for g, v in genre_time.most_common()})
 print('classes', meta['classes'], 'sleep', meta['sleep']['hours'], meta['sleep']['nights'], [(artists[a_], h) for a_, h in meta['sleep']['artists']])
 for tr in trips:
     if 'bySlope' in tr:
         print(tr['id'], 'model gain', tr['modelGainFt'])
         for k, v in tr['bySlope'].items():
             tot = sum(x for g, x in v.items() if g != '_hours')
-            print(' ', k, v.get('_hours'), 'h', {('silence' if g == 'silence' else genre_ids[int(g)]): round(x / tot * 100) for g, x in sorted(v.items(), key=lambda z: -z[1]) if g != '_hours'})
+            print(' ', k, v.get('_hours'), 'h', {('silence' if g == 'silence' else genre_ids[int(g)]): round(x / max(1, tot) * 100) for g, x in sorted(v.items(), key=lambda z: -z[1]) if g != '_hours'})
 print(json.dumps(meta['totals']), 'baseline steps/hr', round(baseline), 'offline plays re-timed', fixed_offline)
 print(json.dumps([{k: v for k, v in t.items() if k not in ('hours', 'profile')} for t in trips]))
 for f in sorted(os.listdir(OUT)): print(f, os.path.getsize(os.path.join(OUT, f)))
