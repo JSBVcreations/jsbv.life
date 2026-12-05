@@ -149,6 +149,8 @@ Rule: a page should be about a screen or two tall per tab. Long pages get tabs, 
   dates year-DAY-month. Only breathing_basics rows are used (cold showers and push-ups are a handful of rows, skipped). The
   Note column is never read (free text naming people and places). avg_hold / best_hold are agg 'mean' with null on days
   without a session. A .numbers source needs `pip3 install numbers-parser`; a .csv needs nothing.
+  Late nights (Jack, Dec 5 2026): a session started midnight to 4:59 AM counts toward the day before. The time comes from
+  the Date cell or a Time column; UTC times are read in New York time; a row with no time stays on its date.
 - Newer health export: `scripts/build_health_log.py "<health export folder>"` → `meta-log/data/health.json` (then rerun
   build_meta_log.py). Source = HealthView hourly CSVs, kept OUTSIDE the repo. Jack chose (Nov 14, 2026) to publish heart
   rate, HRV and sleep along with movement. HARD RULE: only the files named in the script's `MOVE` and `VITALS` maps are
