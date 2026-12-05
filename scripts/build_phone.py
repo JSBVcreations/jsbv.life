@@ -23,6 +23,10 @@ Writes PUBLIC files (aliases only: no number, no name, no location)
 Aliases are drawn at random (not derived from the number, so they can't be reversed) and saved in phone-people.json.
 The adjective's family follows the person's "vibe" (how you talk to them) the first time they're seen; the colour's brightness
 follows how much you talk to them. Standard library only.
+
+Inputs:  AT&T usage exports, the call-log workbook, meta-log/data/daily.json
+Outputs: phone/data/phone.json, meta-log/data/phone.json (public); the private files above in <data>/ATT/
+Privacy: call log + AT&T rule: refuses to write public JSON holding a number, a call-log name or a city; random aliases only; the Location column is never used.
 """
 import os, re, sys, json, csv, glob, random, collections, datetime as dt
 

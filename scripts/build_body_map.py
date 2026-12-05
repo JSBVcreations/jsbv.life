@@ -12,6 +12,10 @@ gain, pack). Writes body/data/body.json (numbers only):
 Load units: one working set = 1 on the main muscle (partial credit to helpers, table HELP); a mile on foot, 1,000 ft of
 climbing and pounds carried spread across the legs, feet and trunk (table FOOT). The page decays each load with the
 group's half-life to show what is still recovering.
+
+Inputs:  fitness/data/fitness.json, pct-training/data/activities.json (repo files)
+Outputs: body/data/body.json
+Privacy: public inputs only: never reads fitness_body or the private fitness.sqlite.
 """
 import datetime as dt
 import json

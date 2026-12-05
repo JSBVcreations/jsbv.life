@@ -10,6 +10,10 @@ Places get coordinates from scripts/config/places.json (city level). Stdlib only
 Output: {generated, timelines: [{id, name, kind, start, end, end_event, life_id, statuses: {id: {label, color}},
          segments: [{a, b, s, p}] (inclusive ISO dates, status id, place), places: {name: [lat, lon]}}]}
 A timeline workbook that is missing keeps its last good entry.
+
+Inputs:  Timeline-*.xlsx named in scripts/config/timelines.json, scripts/config/places.json
+Outputs: meta-log/data/timelines.json
+Privacy: timeline rule: only the configured columns (dates, Jack's place, status) are read.
 """
 import datetime as dt, json, os, sys
 

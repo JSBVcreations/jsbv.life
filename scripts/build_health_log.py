@@ -30,6 +30,10 @@ Layout
       night_h   hours asleep in the night that ends on this morning (6 pm the day before → 2 pm)
       bed_h     clock hour that night's sleep began (18–38; 25.5 = 1:30 am)
       wake_h    clock hour it ended (0–14)
+
+Inputs:  HealthView export folder (+ --vitals-from folders), outside the repo
+Outputs: meta-log/data/health.json
+Privacy: health rule: only the files in MOVE and VITALS are opened; blood oxygen and active heart rate never.
 """
 import csv, datetime as dt, json, os, re, sys
 

@@ -7,6 +7,10 @@ Reads only repo files, all already public: meta-log/data/daily.json, meta-log/da
 step-song/data/meta.json + plays-YEAR.json, pct-training/data/activities.json. Private datasets are never read.
 Seasons are meteorological: Winter Jan-Feb, Spring Mar-May, Summer Jun-Aug, Fall Sep-Nov, Early winter Dec.
 A season with no days yet is left out; the season in progress is marked partial.
+
+Inputs:  daily.json, watch-titles.json, step-song meta.json + plays-YEAR.json, activities.json (repo files)
+Outputs: meta-log/data/seasons.json
+Privacy: public inputs only; private datasets are never read.
 """
 import collections, datetime as dt, json, os, statistics, sys
 

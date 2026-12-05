@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build meta-log/data/daily.json: one day-indexed file joining every dataset on the site.
 
-Reads only files already in this repo (step-song/data, photo-library/data, games/data/fortnite.json, meta-log/data/watch.json, calls.json, smoking.json,
-breath.json, water.json, writing.json and health.json), so it never touches raw exports.
+Reads only files already in this repo (step-song/data, photo-library/data, games/data/fortnite.json, meta-log/data/watch.json, calls.json,
+phone.json, breath.json, water.json, writing.json, lifting.json, health.json, astro.json and the git-ignored private/smoking.json and
+private/fitness_body.json), so it never touches raw exports.
 Run it after build_step_song.py / build_at_log.py / the photo snapshot scripts:
 
     python3 scripts/build_meta_log.py
@@ -15,6 +16,10 @@ Layout of daily.json
 A monthly dataset stores each month's value on the 1st and zeros elsewhere.
 Every array in a dataset has length n; day i is start + offset + i. Days after a dataset's last
 record are left out (no data), days inside its span with nothing logged are 0.
+
+Inputs:  the repo JSON above, plus git-ignored meta-log/data/private/smoking.json and fitness_body.json
+Outputs: meta-log/data/daily.json, meta-log/data/private.enc.json, then days/ + summary.json via build_daily_web.py
+Privacy: datasets listed in meta-log/data/privacy.json never enter daily.json; they are sealed with scripts/private_box.py and the key file outside the repo.
 """
 import json, math, os, sys, datetime as dt, collections
 

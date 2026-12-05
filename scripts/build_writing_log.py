@@ -13,6 +13,10 @@ start_time, finish_time, music, location. Rows with no date are skipped. A finis
 midnight. Times are local, as typed.
 Privacy: location is tagged private (stays in the store on the Mac, never on the site); everything else is public.
 export_public.py (registry row `writing`) then writes meta-log/data/writing.json (per day) and writing/data/sessions.json.
+
+Inputs:  Writing-Log.xlsx (+ Writing-History-Obsidian.xlsx), outside the repo
+Outputs: store table src_writing in "jsbv data"/jsbv.sqlite; export_public.py writes the JSON
+Privacy: writing rule: location is tagged private and never reaches the site.
 """
 import datetime as dt
 import glob

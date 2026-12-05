@@ -8,6 +8,10 @@ The logs stay OUTSIDE this repo (*.csv is git-ignored), in "jsbv data" as YYYY-M
 Columns used: date (YYYY-MM-DD), time (HH:MM), fill_ml. The note column is never read.
 A fill of 0 is kept as logged: it counts as an entry but adds no water.
 Several logs can be passed; rows are merged (an identical date+time+fill in two files counts once).
+
+Inputs:  *Water-Log*.csv (outside the repo, git-ignored)
+Outputs: meta-log/data/water.json
+Privacy: the note column is never read.
 """
 import sys, os, re, json, csv, datetime as dt
 

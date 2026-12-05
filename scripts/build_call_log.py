@@ -11,6 +11,10 @@ This script reads only four columns of the first sheet that has them (the master
     Month, Day   (the year comes from the file name, or the optional second argument)
 calls.json holds counts and minutes per day, by time of day and by call length. No names, no numbers,
 no per-person rows. Standard library only, so it runs with the stock macOS python3.
+
+Inputs:  YYYY-MM-Call-Log-Backup.xlsx (outside the repo, git-ignored)
+Outputs: meta-log/data/calls.json
+Privacy: call log rule: Who / Who Two are never opened; no names, numbers or per-person rows.
 """
 import sys, os, re, datetime as dt
 
