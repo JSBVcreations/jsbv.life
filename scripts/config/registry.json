@@ -673,6 +673,31 @@
    }
   },
   {
+   "id": "college",
+   "name": "College by semester",
+   "kind": "derived + hand-typed",
+   "raw": "scripts/config/college.json (typed from the UMaine transcript + CV in jsbv data/calendar), daily.json",
+   "builder": "build_college.py",
+   "outputs": [
+    "college/data/college.json"
+   ],
+   "pages": [
+    "college/"
+   ],
+   "run": {
+    "order": 151,
+    "label": "college.json",
+    "after": [
+     "daily"
+    ],
+    "reads": [
+     "meta-log/data/daily.json",
+     "scripts/config/college.json"
+    ],
+    "args": []
+   }
+  },
+  {
    "id": "fitness",
    "name": "Fitness logs (IRON//LOG)",
    "kind": "old workbooks (2015-2024)",
