@@ -1,31 +1,38 @@
 /* Calendar (#calendar): one cell per day for a chosen number, with life chapters. */
+// @ts-check
 import { $, el, svg, dayIndex, iso, MON, dateLabel, num, C } from '../core.js';
 import { DOW, MAXI, DS, LIFE, WD, WK, YR, asLine, clampI, daily, lastYear, openInExplorer, sumRange, sw, today } from './state.js';
+/** @typedef {import('./state.js').Line} Line @typedef {import('../types.js').LifeChapter} LifeChapter */
 // ================================================================ CALENDAR
+/** @type {{ metric: string, pin: number | null, era: number }} */
 const CAL = { metric: 'move:steps', pin: null, era: 0 };
-const cm = $('#c-metric');
+const cm = /** @type {HTMLSelectElement} */ ($('#c-metric'));
+const cdate = /** @type {HTMLInputElement} */ ($('#c-date'));
 cm.append(el('option', { value: 'life', text: 'Chapters only' }), ...daily.datasets.filter((d) => d.grain === 'day').map((d) => { const g = el('optgroup', { label: d.name }); g.append(...d.metrics.map((m) => el('option', { value: `${d.id}:${m.id}`, text: m.name }))); return g; }));
 cm.value = CAL.metric;
-const calLine = () => (CAL.metric === 'life' ? null : asLine(...CAL.metric.split(':')));
+const calLine = () => { if (CAL.metric === 'life') return null; const [d, m] = CAL.metric.split(':'); return asLine(d, m); };
 const OP = [0.2, 0.4, 0.6, 0.8, 1];
 const PITCH = 13, CELL = 11, LEFT = 40, CTOP = 16;
 const y0cal = Math.min(2015, ...LIFE.map((l) => YR[clampI(l.a)]));
 // Years come in eras of four (newest first) so the calendar is a screen or so tall, not three.
-const ERAS = (() => { const out = []; for (let hi = lastYear; hi >= y0cal; hi -= 4) out.push([Math.max(y0cal, hi - 3), hi]); return out; })();
+const ERAS = (() => { /** @type {[number, number][]} */ const out = []; for (let hi = lastYear; hi >= y0cal; hi -= 4) out.push([Math.max(y0cal, hi - 3), hi]); return out; })();
+/** @param {number} i */
 const eraOf = (i) => Math.max(0, ERAS.findIndex(([lo, hi]) => YR[clampI(i)] >= lo && YR[clampI(i)] <= hi));
 function renderCalendar() {
   const host = $('#c-cal'); host.replaceChildren();
   $('#c-eras').replaceChildren(el('span', { className: 'lab', text: 'Years' }), ...ERAS.map(([lo, hi], k) => { const b = el('button', { type: 'button', text: lo === hi ? String(lo) : `${lo}–${hi}`, onclick: () => { CAL.era = k; if (CAL.pin != null && eraOf(CAL.pin) !== k) CAL.pin = null; renderCalendar(); } }); if (k === CAL.era) b.setAttribute('aria-current', 'page'); return b; }));
   const [eLo, eHi] = ERAS[CAL.era];
-  const L = calLine(); let q = [];
-  if (L) { const xs = L.v.filter((x) => x != null && x > 0).sort((a, b) => a - b); q = [0.2, 0.4, 0.6, 0.8].map((p) => xs[Math.floor(p * (xs.length - 1))] || 0); }
+  const L = calLine();
+  /** @type {number[]} */ let q = [];
+  if (L) { const xs = /** @type {number[]} */ (L.v.filter((x) => x != null && x > 0)).sort((a, b) => a - b); q = [0.2, 0.4, 0.6, 0.8].map((p) => xs[Math.floor(p * (xs.length - 1))] || 0); }
+  /** @param {number} x */
   const level = (x) => (x > q[3] ? 4 : x > q[2] ? 3 : x > q[1] ? 2 : x > q[0] ? 1 : 0);
   $('#c-ramp').replaceChildren(...(L ? ['less', ...OP.map((o) => el('i', { style: `background:${L.color};opacity:${o}` })), 'more', el('span', { text: ` · ${L.name}, five equal-count bands · hollow = no data`, style: 'margin-left:6px' })] : ['Each day takes the colour of the chapter it falls in.']));
   const frag = document.createDocumentFragment();
   for (let y = eHi; y >= eLo; y--) {
-    const j1 = dayIndex(`${y}-01-01`), d31 = dayIndex(`${y}-12-31`), w0 = WK[j1], xw = (i) => LEFT + (WK[i] - w0) * PITCH;
+    const j1 = dayIndex(`${y}-01-01`), d31 = dayIndex(`${y}-12-31`), w0 = WK[j1], xw = (/** @type {number} */ i) => LEFT + (WK[i] - w0) * PITCH;
     // chapter lanes for this year
-    const lanes = [], its = LIFE.filter((l) => l.b >= j1 && l.a <= d31).map((l) => {
+    /** @type {number[]} */ const lanes = [], its = LIFE.filter((l) => l.b >= j1 && l.a <= d31).map((l) => {
       const a = Math.max(l.a, j1), b = Math.min(l.b, d31), x1 = xw(a), x2 = l.point ? x1 + CELL : xw(b) + CELL, tw = l.label.length * 6.1;
       let tx, from, to;
       if (!l.point && x2 - x1 >= tw + 10) { tx = x1 + 5; from = x1; to = x2; }
@@ -41,9 +48,9 @@ function renderCalendar() {
     for (let i = j1; i <= d31; i++) {
       const r = svg('rect', { x: xw(i), y: CTOP + DOW[i] * PITCH, width: CELL, height: CELL, rx: 2, class: 'd', 'data-i': i });
       let fill = 'none', op = 1, stroke = C.grid;
-      if (L) { const k = i - L.off; if (k >= 0 && k < L.n && L.v[k] != null) { stroke = 'none'; if (L.v[k] > 0) { fill = L.color; op = OP[level(L.v[k])]; } else fill = '#1a1636'; } }
+      if (L) { const k = i - L.off, v = k >= 0 && k < L.n ? L.v[k] : null; if (v != null) { stroke = 'none'; if (v > 0) { fill = L.color; op = OP[level(v)]; } else fill = '#1a1636'; } }
       else { const hit = LIFE.filter((l) => i >= l.a && i <= l.b); if (hit.length) { const p = hit.find((l) => l.point) || hit[hit.length - 1]; fill = p.color; op = p.point ? 1 : 0.6; stroke = 'none'; } else if (i <= today) { fill = '#1a1636'; stroke = 'none'; } }
-      r.setAttribute('fill', fill); r.setAttribute('fill-opacity', op); if (stroke !== 'none') { r.setAttribute('stroke', stroke); r.setAttribute('fill', 'transparent'); }
+      r.setAttribute('fill', fill); r.setAttribute('fill-opacity', String(op)); if (stroke !== 'none') { r.setAttribute('stroke', stroke); r.setAttribute('fill', 'transparent'); }
       s.append(r);
     }
     for (const it of its) { const yy = gridH + 4 + it.lane * 16, l = it.l;
@@ -60,25 +67,32 @@ function renderCalendar() {
   renderChapters(L);
   if (CAL.pin != null) showDay(CAL.pin);
 }
-function highlight(l) { for (const r of $('#c-cal').querySelectorAll('rect.d')) { const i = +r.dataset.i; r.style.opacity = !l || (i >= l.a && i <= l.b) ? '' : '0.15'; } }
+/** @param {LifeChapter | null} l */
+function highlight(l) { for (const r of $('#c-cal').querySelectorAll('rect.d')) { if (!(r instanceof SVGElement)) continue; const i = Number(r.dataset.i); r.style.opacity = !l || (i >= l.a && i <= l.b) ? '' : '0.15'; } }
+/** @type {[string, string][]} */
 const DAYVALS = [['move', 'steps'], ['move', 'miles'], ['move', 'elev'], ['music', 'minutes'], ['music', 'plays'], ['photos', 'items'], ['trail', 'log_miles']];
+/** @param {number} i */
 function showDay(i) {
-  i = clampI(i); if (eraOf(i) !== CAL.era) { CAL.era = eraOf(i); CAL.pin = i; renderCalendar(); return; } const parts = [];
-  for (const [d, m] of [...DAYVALS, ...(DS.manual ? DS.manual.metrics.map((x) => ['manual', x.id]) : [])]) { const L = asLine(d, m); if (!L) continue; const k = i - L.off; if (k < 0 || k >= L.n || L.v[k] == null) continue; if (d === 'trail' || L.v[k]) parts.push(`${L.name} ${num(L.v[k], L.unit)}`); }
+  i = clampI(i); if (eraOf(i) !== CAL.era) { CAL.era = eraOf(i); CAL.pin = i; renderCalendar(); return; } /** @type {string[]} */ const parts = [];
+  for (const [d, m] of [...DAYVALS, ...(DS.manual ? DS.manual.metrics.map((x) => ['manual', x.id]) : [])]) { const L = asLine(d, m); if (!L) continue; const k = i - L.off, v = k < 0 || k >= L.n ? null : L.v[k]; if (v == null) continue; if (d === 'trail' || v) parts.push(`${L.name} ${num(v, L.unit)}`); }
   const ch = LIFE.filter((l) => i >= l.a && i <= l.b).map((l) => (l.point ? l.label : `${l.label} (day ${(i - l.a + 1).toLocaleString()} of ${(l.b - l.a + 1).toLocaleString()})`));
   $('#c-read').replaceChildren(el('b', { text: `${WD[DOW[i]]} ${dateLabel(i)}` }), el('div', { text: parts.length ? parts.join('  ·  ') : (i > today ? 'Not yet.' : 'Nothing logged in any dataset.') }),
     el('div', { className: 'dim', text: ch.length ? ch.join('  ·  ') : 'No chapter marked.' }));
 }
-$('#c-cal').addEventListener('mouseover', (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) showDay(+i); });
-$('#c-cal').addEventListener('click', (e) => { const i = e.target.dataset && e.target.dataset.i; if (i != null) { CAL.pin = +i; $('#c-date').value = iso(+i); showDay(+i); } });
+/** The day index on a calendar cell under the pointer, if any. @param {Event} e */
+const cellDay = (e) => (e.target instanceof SVGElement ? e.target.dataset.i : undefined);
+$('#c-cal').addEventListener('mouseover', (e) => { const i = cellDay(e); if (i != null) showDay(+i); });
+$('#c-cal').addEventListener('click', (e) => { const i = cellDay(e); if (i != null) { CAL.pin = +i; cdate.value = iso(+i); showDay(+i); } });
 $('#c-cal').addEventListener('mouseleave', () => { if (CAL.pin != null) showDay(CAL.pin); });
-$('#c-date').min = iso(0); $('#c-date').max = iso(MAXI);
-$('#c-date').onchange = (e) => { if (e.target.value) { CAL.pin = dayIndex(e.target.value); showDay(CAL.pin); } };
+cdate.min = iso(0); cdate.max = iso(MAXI);
+cdate.onchange = () => { if (cdate.value) { const i = CAL.pin = dayIndex(cdate.value); showDay(i); } };
 cm.onchange = () => { CAL.metric = cm.value; renderCalendar(); };
 
+/** @param {Line | null | undefined} L  the calendar's line; Chapters only falls back to steps */
 function renderChapters(L) {
   const t = $('#c-table'); t.replaceChildren();
-  const M = L || asLine('move', 'steps'), all = sumRange(M, M.off, M.off + M.n - 1), base = M.agg === 'mean' ? (all.cnt ? all.sum / all.cnt : 0) : all.sum / all.cov;
+  const M = L || asLine('move', 'steps'); if (!M) return;
+  const all = sumRange(M, M.off, M.off + M.n - 1), base = M.agg === 'mean' ? (all.cnt ? all.sum / all.cnt : 0) : all.sum / all.cov;
   $('#c-tnote').textContent = `${M.name} · all-time average ${num(base, M.unit)} a day`;
   t.append(el('thead', {}, el('tr', {}, ['Chapter', 'From', 'To', 'Days', `${M.name} total`, 'Per day', 'vs all-time', ''].map((h) => el('th', { text: h, scope: 'col' })))));
   const tb = el('tbody'); t.append(tb);

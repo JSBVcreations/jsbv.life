@@ -4,18 +4,62 @@
    Each day the pages hand in: { date, kind: 'hike'|'nero'|'zero'|'skip', miles, loaded (miles carried under a pack),
    pack (heaviest lb that day, 0 = none, null = not noted), gain, hours, total (PCT: max(phone, Strava)), where }.
    Styles live in assets/theme.css under "phases". */
+// @ts-check
 import { MON, esc, fixed1 as n1, fmtInt as n0, tipAt, tipOff } from './core.js';
 
+/** A day handed in by a page (see above). miles null = not logged; pack null = not noted.
+ * @typedef {object} PhaseDay
+ * @property {string} date
+ * @property {'hike' | 'nero' | 'zero' | 'skip'} kind
+ * @property {number | null} miles
+ * @property {number} loaded
+ * @property {number | null} pack
+ * @property {number} gain
+ * @property {number} hours
+ * @property {number | null} [total]
+ * @property {string} [where]
+ */
+/** @typedef {{ days: number, miles: number, end: PhaseDay | null }} Lap  full days up to a nero (end), or to the zero */
+/** A run of hiking days and the rest days after it.
+ * @typedef {object} Phase
+ * @property {number} n
+ * @property {PhaseDay[]} days
+ * @property {PhaseDay[]} rest
+ * @property {string} start
+ * @property {string} end
+ * @property {number} len
+ * @property {number} neros
+ * @property {number} miles
+ * @property {number} loaded
+ * @property {number | null} total
+ * @property {number} gain
+ * @property {number} hours
+ * @property {number} best
+ * @property {Lap[]} laps
+ * @property {number} pack0
+ * @property {number | null} packMax
+ * @property {number | null} packUp
+ * @property {string} endedBy   'zero' | 'skip' (the first rest day's kind), 'open' (still going) or 'end' (the data ends)
+ */
+/** @typedef {ReturnType<typeof phaseStats>} PhaseStats */
+
+/** @param {string} s */
 const md = (s) => `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`;
+/** @param {string} a @param {string} b */
 const span = (a, b) => (a === b ? md(a) : a.slice(0, 7) === b.slice(0, 7) ? `${md(a)}–${+b.slice(8, 10)}` : `${md(a)} – ${md(b)}`);
+/** @template T @param {T[]} xs @param {(x: T) => number | null | undefined} f */
 const sum = (xs, f) => xs.reduce((t, x) => t + (f(x) || 0), 0);
+/** @param {number[]} xs */
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const REST = new Set(['zero', 'skip']);
 
 /** Split days (sorted, one per date) into phases. The rest days that follow a phase are kept on it as `rest`.
-    open = the data is still growing, so a last phase with no zero after it is still going. */
+    open = the data is still growing, so a last phase with no zero after it is still going.
+    @param {PhaseDay[]} days @param {{ open?: boolean }} [opts] @returns {Phase[]} */
 export function splitPhases(days, { open = false } = {}) {
+  /** @type {{ days: PhaseDay[], rest: PhaseDay[] }[]} */
   const out = [];
+  /** @type {{ days: PhaseDay[], rest: PhaseDay[] } | null} */
   let cur = null;
   for (const d of days) {
     if (REST.has(d.kind)) { if (cur) cur.rest.push(d); continue; }
@@ -26,13 +70,14 @@ export function splitPhases(days, { open = false } = {}) {
     const D = p.days, last = i === out.length - 1;
     const miles = sum(D, (d) => d.miles), loaded = sum(D, (d) => d.loaded);
     // laps: full days up to each nero; the last lap runs to the zero
-    const laps = []; let lap = { days: 0, miles: 0, end: null };
+    /** @type {Lap[]} */ const laps = [];
+    /** @type {Lap} */ let lap = { days: 0, miles: 0, end: null };
     for (const d of D) {
       if (d.kind === 'nero') { if (lap.days) { lap.end = d; laps.push(lap); } lap = { days: 0, miles: 0, end: null }; }
       else { lap.days++; lap.miles += d.miles || 0; }
     }
     if (lap.days) laps.push(lap);
-    const packs = D.map((d) => d.pack).filter((v) => v != null);
+    const packs = D.flatMap((d) => (d.pack != null ? [d.pack] : []));
     const pack0 = D[0].pack ?? 0, packMax = packs.length ? Math.max(...packs) : null;
     const hasTotal = D.some((d) => d.total != null);
     return {
@@ -45,7 +90,8 @@ export function splitPhases(days, { open = false } = {}) {
   });
 }
 
-/** Averages across phases: the stint before a zero and the lap before a nero. `open` (still going) phases are left out of the averages. */
+/** Averages across phases: the stint before a zero and the lap before a nero. `open` (still going) phases are left out of the averages.
+    @param {Phase[]} P */
 export function phaseStats(P) {
   const closed = P.filter((p) => p.endedBy === 'zero');
   const nlaps = P.flatMap((p) => p.laps.filter((l) => l.end));
@@ -53,14 +99,16 @@ export function phaseStats(P) {
   return {
     phases: P.length, closed: closed.length,
     stintDays: mean(closed.map((p) => p.len)), stintMiles: mean(closed.map((p) => p.miles)),
-    longest: P.reduce((a, p) => (!a || p.len > a.len ? p : a), null), biggest: P.reduce((a, p) => (!a || p.miles > a.miles ? p : a), null),
+    longest: P.reduce((/** @type {Phase | null} */ a, p) => (!a || p.len > a.len ? p : a), null), biggest: P.reduce((/** @type {Phase | null} */ a, p) => (!a || p.miles > a.miles ? p : a), null),
     neroLaps: nlaps.length, neroDays: mean(nlaps.map((l) => l.days)), neroMiles: mean(nlaps.map((l) => l.miles)),
     restDays: mean(allLaps.map((l) => l.days)), restMiles: mean(allLaps.map((l) => l.miles)),
     zeros: sum(P, (p) => p.rest.filter((d) => d.kind === 'zero').length),
   };
 }
 
+/** @param {string} lab @param {string | number} val @param {string} [cls] @param {string} [sub] */
 const kv = (lab, val, cls = '', sub = '') => `<div><span>${lab}</span><strong class="${cls}">${val}${sub ? ` <small>${sub}</small>` : ''}</strong></div>`;
+/** @param {Phase} p */
 const restLabel = (p) => {
   if (p.endedBy === 'open') return 'still going';
   if (p.endedBy === 'end') return 'finish';
@@ -68,9 +116,10 @@ const restLabel = (p) => {
   return [z ? `${z} zero${z > 1 ? 's' : ''}` : '', s ? 'skip' : ''].filter(Boolean).join(' + ');
 };
 
-/** Readout across the top. opts.compare = AT stats for a reference line on the PCT page; opts.load = show load + pack. */
+/** Readout across the top. opts.compare = AT stats for a reference line on the PCT page; opts.load = show load + pack.
+    @param {Element} host @param {Phase[]} P @param {PhaseStats} S @param {{ compare?: PhaseStats, load?: boolean }} [opts] */
 export function renderReadout(host, P, S, opts = {}) {
-  const cmp = opts.compare, at = (v, f) => (cmp && v != null ? `AT ${f(v)}` : '');
+  const cmp = opts.compare, at = (/** @type {number | null | undefined} */ v, /** @type {(v: number) => string} */ f) => (cmp && v != null ? `AT ${f(v)}` : '');
   const open = P.find((p) => p.endedBy === 'open');
   let h = kv('Phases', P.length, '', `${S.zeros} zero${S.zeros === 1 ? '' : 's'}`)
     + kv('Run before a zero', S.stintDays == null ? '—' : `${n1(S.stintDays)} d`, 'c-trail', at(cmp?.stintDays, (v) => `${n1(v)} d`))
@@ -86,9 +135,10 @@ export function renderReadout(host, P, S, opts = {}) {
   host.innerHTML = h;
 }
 
-/** One row per phase: each day a segment, width by miles, on one scale for every row. */
+/** One row per phase: each day a segment, width by miles, on one scale for every row.
+    @param {HTMLElement} host @param {Phase[]} P @param {{ total?: boolean, load?: boolean }} [opts] */
 export function renderLadder(host, P, opts = {}) {
-  const val = (d) => (opts.total ? d.total ?? d.miles : d.miles) || 0;
+  const val = (/** @type {PhaseDay} */ d) => (opts.total ? d.total ?? d.miles : d.miles) || 0;
   const W = Math.max(...P.map((p) => sum(p.days, val))) || 1, packTop = opts.load ? Math.max(1, ...P.map((p) => p.packMax || 0)) : 1;
   host.replaceChildren();
   for (const p of P) {
@@ -122,13 +172,15 @@ export function renderLadder(host, P, opts = {}) {
     const r = document.createElement('div'); r.className = 'ph-num';
     r.innerHTML = `<span><b>${n1(tot)}</b> mi</span>` + (opts.load && p.packMax != null ? `<small>${p.pack0}→${p.packMax} lb</small>` : p.neros ? `<small>${p.neros} nero${p.neros > 1 ? 's' : ''}</small>` : '');
     row.append(r);
-    row.addEventListener('pointerenter', () => { for (const x of host.parentElement.querySelectorAll(`[data-ph="${p.n}"]`)) x.classList.add('on'); });
-    row.addEventListener('pointerleave', () => { for (const x of host.parentElement.querySelectorAll('[data-ph].on')) x.classList.remove('on'); });
+    const box = host.parentElement || host;
+    row.addEventListener('pointerenter', () => { for (const x of box.querySelectorAll(`[data-ph="${p.n}"]`)) x.classList.add('on'); });
+    row.addEventListener('pointerleave', () => { for (const x of box.querySelectorAll('[data-ph].on')) x.classList.remove('on'); });
     host.append(row);
   }
 }
 
-/** The phase table. opts.load = PCT columns (total, under load, pack); otherwise AT columns (neros, laps, slackpacked). */
+/** The phase table. opts.load = PCT columns (total, under load, pack); otherwise AT columns (neros, laps, slackpacked).
+    @param {Element} host @param {Phase[]} P @param {{ load?: boolean }} [opts] */
 export function renderTable(host, P, opts = {}) {
   const head = opts.load
     ? ['#', 'Dates', 'Days', 'Logged mi', 'Total mi', 'Mi/day', 'Under load', 'Pack', 'Gain ft', 'Hours', 'Then']
@@ -148,10 +200,11 @@ export function renderTable(host, P, opts = {}) {
   host.innerHTML = `<table class="ph-table"><thead><tr>${head.map((h, k) => `<th${!opts.load && k === 7 ? ' class="laps"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
-/** AT 2019 trail log (step-song/data/at2019-log.json) → phase days. Unknown days count as hiking days with no miles. */
+/** AT 2019 trail log (step-song/data/at2019-log.json) → phase days. Unknown days count as hiking days with no miles.
+    @param {import('./types.js').AtLog} log @returns {PhaseDay[]} */
 export function atDays(log) {
   return log.days.map((d) => {
-    const kind = d.kind === 'zero' || d.kind === 'skip' || d.kind === 'nero' ? d.kind : 'hike';
+    /** @type {PhaseDay['kind']} */ const kind = d.kind === 'zero' || d.kind === 'skip' || d.kind === 'nero' ? d.kind : 'hike';
     const mi = d.kind === 'unknown' ? null : d.hiked_miles ?? 0;
     return { date: d.date, kind, miles: mi, loaded: d.mode === 'Slackpacked' ? 0 : mi || 0, pack: null, gain: d.gain_ft || 0, hours: d.moving_h || 0, where: d.location || '' };
   });

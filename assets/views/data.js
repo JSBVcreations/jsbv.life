@@ -1,8 +1,13 @@
 /* Data directory (#data) and the hubs: Fitness (#fitness), Health (#health), Media (#media). */
+// @ts-check
 import { $, el, dayIndex, iso, MON, dateLabel, num, loadJSON } from '../core.js';
 import { DOW, DS, DS_C, MO, PRIV, TLS, WK, YR, asLine, daily, lastYear, linkRow, openInExplorer, sumRange, today, yearStart } from './state.js';
+/** @typedef {import('../types.js').LoadedDataset} LoadedDataset @typedef {import('../types.js').Fortnite} Fortnite
+    @typedef {import('../types.js').FortniteSeason} FortniteSeason @typedef {import('../types.js').Training} Training
+    @typedef {import('./state.js').Line} Line */
 // ================================================================ DATA DIRECTORY + HIGHLIGHTS
 // Where each dataset's own page lives, and a line about it. A dataset missing here still gets a card with "Chart it".
+/** @type {Record<string, { blurb: string, links: [string, string][] }>} */
 const DIR = {
   move: { blurb: 'Steps, distance and stairs from the phone in my pocket.', links: [['step-song/', 'Open STEP//SONG']] },
   exercise: { blurb: 'Exercise minutes as Apple Health counts them, by time of day. The training build shows up here first.', links: [['pct-training/', 'Open PCT//PREP']] },
@@ -18,16 +23,22 @@ const DIR = {
 };
 for (const d of daily.datasets) if (d.site && d.site.blurb && !DIR[d.id]) DIR[d.id] = { blurb: d.site.blurb, links: [] };
 const HIDE_IN_DATA = new Set(['trail', 'fortnite', 'astro']);   // trail lives under Trails; fortnite under the Video games card; astro (the sky) under the Star Log card
+/** Sum of a metric over day indexes a … b (missing days add nothing); null when there is no such metric.
+    @param {string} dsId @param {string} mId @param {number} a @param {number} b @returns {number | null} */
 const totalIn = (dsId, mId, a, b) => { const L = asLine(dsId, mId); if (!L) return null; let t = 0;
   for (let i = Math.max(a, L.off); i <= Math.min(b, L.off + L.n - 1); i++) t += L.v[i - L.off] || 0; return t; };
+/** @param {number} i */
 const longDate = (i) => { const s = iso(i); return `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}, ${s.slice(0, 4)}`; };
+/** @type {{ span: 'year' | 'all' }} */
 const DV = { span: 'year' };   // the Data table totals this year by default; 'all' = everything on record
 // Video games: season-grain data with its own page (games/), so it gets a card here rather than a daily.json dataset.
+/** @type {Fortnite | null | undefined} */
 let GAMES;
 async function gamesCard() {
   if (GAMES === undefined) { GAMES = await loadJSON('games/data/fortnite.json', { optional: true }); }
   if (!GAMES) return null;
   const S = GAMES.seasons, played = S.filter((s) => s.level), yr = String(lastYear), inYr = played.filter((s) => (s.end || s.start).slice(0, 4) === yr);
+  /** @param {FortniteSeason[]} a @param {'wins' | 'level'} k */
   const sum = (a, k) => a.reduce((t, s) => t + (s[k] || 0), 0);
   return el('div', { className: 'card', style: '--acc:#c77dff' }, [
     el('h3', { text: 'GAME//LOG' }),
@@ -41,13 +52,16 @@ async function gamesCard() {
 }
 // One table: every dataset, its own last day and how fresh that is, the span's days with data and its main number.
 // Records under it: the best day, week (Sun–Sat, 5+ days) and month (20+ days) each metric has, with the dates.
+/** @param {number} age @returns {[string, string]} */
 const FRESH = (age) => (age <= 7 ? ['fresh', 'up to date'] : age <= 30 ? ['aging', age + ' days old'] : ['stale', age + ' days old']);
 const LOW_BEST = new Set(['body:resting_hr', 'body:walking_hr', 'body:hr_low']);
+/** @type {[string, string][]} */
 const REC = [['move', 'steps'], ['move', 'miles'], ['move', 'flights'], ['exercise', 'minutes'], ['lifting', 'volume'], ['body', 'resting_hr'], ['body', 'hrv'], ['body', 'sleep_h'],
   ['breath', 'sessions'], ['music', 'minutes'], ['watch', 'minutes'], ['calls', 'minutes'], ['photos', 'items']];
+/** @param {LoadedDataset} ds @param {string} clusterLabel */
 function dsRow(ds, clusterLabel) {
   const info = DIR[ds.id] || { links: [] }, a = DV.span === 'year' ? Math.max(ds.offset, dayIndex(`${lastYear}-01-01`)) : ds.offset, inSpan = a <= ds.end, m = ds.metrics[0];
-  const k = inSpan ? m.v.slice(a - ds.offset, ds.end - ds.offset + 1) : [], nn = k.filter((x) => x != null), unitDays = ds.grain === 'month' ? 'months' : 'days';
+  const k = inSpan ? m.v.slice(a - ds.offset, ds.end - ds.offset + 1) : [], nn = /** @type {number[]} */ (k.filter((x) => x != null)), unitDays = ds.grain === 'month' ? 'months' : 'days';
   const main = !inSpan ? '—' : m.agg === 'mean' ? num(nn.length ? nn.reduce((t, x) => t + x, 0) / nn.length : null, m.unit) + ' avg' : num(nn.reduce((t, x) => t + x, 0), m.unit);
   const age = Math.max(0, today - ds.end), [fc, ft] = ds.id === 'moon' ? ['fresh', 'computed'] : FRESH(age), page = info.links[0];
   return el('tr', {}, [
@@ -60,25 +74,35 @@ function dsRow(ds, clusterLabel) {
     el('td', {}, [el('button', { type: 'button', className: 'chip', text: 'Chart', onclick: () => openInExplorer([[ds.id, m.id, null, [], false]], inSpan ? a : ds.offset, ds.end) })]),
   ]);
 }
+/** The best (or, with low, the lowest) day, week or month: keyFn groups day indexes, need is the days a group needs.
+    @param {Line} L @param {(i: number) => number} keyFn @param {number} need @param {boolean} low
+    @returns {{ v: number, a: number } | null} */
 function bestOf(L, keyFn, need, low) {
+  /** @type {Map<number, { s: number, c: number, a: number }>} */
   const acc = new Map(); for (let j = 0; j < L.n; j++) { const v = L.v[j]; if (v == null) continue; const i = L.off + j, key = keyFn(i); let o = acc.get(key); if (!o) acc.set(key, (o = { s: 0, c: 0, a: i })); o.s += v; o.c++; }
+  /** @type {{ v: number, a: number } | null} */
   let best = null; for (const o of acc.values()) { if (o.c < need) continue; const v = L.agg === 'mean' ? o.s / o.c : o.s; if (!best || (low ? v < best.v : v > best.v)) best = { v, a: o.a }; }
   return best;
 }
 function recordsTable() {
+  /** @type {HTMLTableRowElement[]} */
   const rows = [];
   for (const [dsId, mId] of REC) { const ds = DS[dsId], m = ds && ds.metrics.find((x) => x.id === mId); if (!m) continue;
     { const L = asLine(ds.id, m.id); if (!L) continue; const low = LOW_BEST.has(ds.id + ':' + m.id);
+      /** @typedef {(i: number) => number} DayFn */
       const d = bestOf(L, (i) => i, 1, low), w = bestOf(L, (i) => WK[i], 5, low), mo = bestOf(L, (i) => MO[i], 20, low); if (!d) continue;
-      const cell = (b, label, a2, b2) => el('td', {}, b ? [num(b.v, m.unit), el('small', {}, [el('a', { href: '#explore', text: label(b.a), onclick: (ev) => { ev.preventDefault(); openInExplorer([[ds.id, m.id, null, [], false]], a2(b.a), b2(b.a)); } })])] : ['—']);
-      const wkA = (i) => i - DOW[i], moA = (i) => { const s = iso(i); return dayIndex(s.slice(0, 8) + '01'); }, moB = (i) => { const s = iso(i), y = +s.slice(0, 4), mm = +s.slice(5, 7); return dayIndex(mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`) - 1; };
+      /** @param {{ v: number, a: number } | null} b @param {(i: number) => string} label @param {DayFn} a2 @param {DayFn} b2 */
+      const cell = (b, label, a2, b2) => el('td', {}, b ? [num(b.v, m.unit), el('small', {}, [el('a', { href: '#explore', text: label(b.a), onclick: (/** @type {Event} */ ev) => { ev.preventDefault(); openInExplorer([[ds.id, m.id, null, [], false]], a2(b.a), b2(b.a)); } })])] : ['—']);
+      /** @type {DayFn} */ const wkA = (i) => i - DOW[i], /** @type {DayFn} */ moA = (i) => { const s = iso(i); return dayIndex(s.slice(0, 8) + '01'); }, /** @type {DayFn} */ moB = (i) => { const s = iso(i), y = +s.slice(0, 4), mm = +s.slice(5, 7); return dayIndex(mm === 12 ? `${y + 1}-01-01` : `${y}-${String(mm + 1).padStart(2, '0')}-01`) - 1; };
       rows.push(el('tr', {}, [el('td', { className: 'l' }, [el('i', { className: 'sw', style: `background:${m.color || DS_C[ds.id]}` }), m.name, el('small', { text: ds.name + (low ? ' · lowest' : L.agg === 'mean' ? ' · average' : '') })]),
-        cell(d, (i) => longDate(i), (i) => i - 15, (i) => i + 15), cell(w, (i) => 'week of ' + longDate(wkA(i)), (i) => wkA(i) - 28, (i) => wkA(i) + 34), cell(mo, (i) => MON[+iso(i).slice(5, 7) - 1] + ' ' + iso(i).slice(0, 4), (i) => moA(i) - 92, (i) => moB(i) + 92)])); } }
+        cell(d, longDate, (i) => i - 15, (i) => i + 15), cell(w, (i) => 'week of ' + longDate(wkA(i)), (i) => wkA(i) - 28, (i) => wkA(i) + 34), cell(mo, (i) => MON[+iso(i).slice(5, 7) - 1] + ' ' + iso(i).slice(0, 4), (i) => moA(i) - 92, (i) => moB(i) + 92)])); } }
   return [el('thead', {}, el('tr', {}, ['Metric', 'Best day', 'Best week', 'Best month'].map((h, i) => el('th', { scope: 'col', className: i ? '' : 'l', text: h })))), el('tbody', {}, rows)];
 }
 function renderData() {
-  $('#d-span').replaceChildren(...[['year', String(lastYear)], ['all', 'ALL TIME']].map(([v, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String(DV.span === v), onclick: () => { DV.span = v; renderData(); } })));
+  $('#d-span').replaceChildren(.../** @type {['year' | 'all', string][]} */ ([['year', String(lastYear)], ['all', 'ALL TIME']]).map(([v, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String(DV.span === v), onclick: () => { DV.span = v; renderData(); } })));
+  /** @type {Record<string, string>} */
   const CLUSTER = { move: 'fitness', exercise: 'fitness', lifting: 'fitness', trail: 'fitness', body: 'health', breath: 'health', water: 'health', moon: 'sky' };
+  /** @param {LoadedDataset} d */
   const clusterOf = (d) => CLUSTER[d.id] || (d.site && d.site.group ? 'health' : 'media');
   const groups = [['fitness', 'Fitness'], ['health', 'Health'], ['media', 'Media'], ['sky', 'Sky']];
   const body = el('tbody', {}, groups.flatMap(([k, label]) => daily.datasets.filter((d) => !HIDE_IN_DATA.has(d.id) && clusterOf(d) === k).map((d) => dsRow(d, label))));
@@ -97,11 +121,14 @@ function renderTools() {
 }
 // ================================================================ TRAILS + PROJECTS
 // Section indexes. Each card's links open the target page on the right tab (see assets/site.js on those pages).
+/** @param {string[][]} rows  [href, label, (unused subtitle)] */
 const jump = (rows) => el('div', { className: 'jump' }, rows.map(([href, label]) => el('a', { href, text: label })));   // the old third field (a subtitle) is no longer shown
+/** @type {Training | null | undefined} */
 let TRN;   // pct-training/data/training.json, fetched once
 // PCT (#pct): the PCT and AT 2019 cards; Fitness (#fitness): BODY//MAP, IRON//LOG, Movement
 async function renderPct() { await renderTrails('pct'); }
 async function renderTrails(which = 'fitness') {
+  /** @type {HTMLElement[]} */
   const cards = [], T = daily.datasets.find((d) => d.id === 'trail');
   if (TRN === undefined) { TRN = await loadJSON('pct-training/data/training.json', { optional: true }); }
   if (TRN) {
@@ -119,14 +146,14 @@ async function renderTrails(which = 'fitness') {
     cards.push(el('div', { className: 'card at' }, [
       el('h3', { text: 'Appalachian Trail 2019' }),
       el('div', { className: 'big2' }, [num(miles), el('small', { text: `miles southbound in ${b - a + 1} days, ${longDate(a)} – ${longDate(b)}` })]),
-      el('div', { className: 'kv' }, [el('span', {}, ['music ', el('b', { text: `${num(listen / 60)} h` })])]),
+      el('div', { className: 'kv' }, [el('span', {}, ['music ', el('b', { text: `${num(listen == null ? null : listen / 60)} h` })])]),
       jump([['trail/#log', 'Trail log'], ['trail/#trail-weeks', 'Weeks'], ['trail/#trail-states', 'States'], ['trail/#trail-hours', 'Hiking hours'],
         ['trail/#trail-calendar', 'Calendar'], ['trail/#radio', 'Radio'], ['trail/#replay', 'Day replay'], ['trail/#map', 'Soundtrack map']]),
       linkRow([[() => openInExplorer([['trail', 'log_miles', null, [], false], ['move', 'steps', null, [], false]], a, b), 'Chart it in the explorer']]),
     ]));
   }
-  const HV = await import('./hubviz.js'), put = (id, xs) => $(id).replaceChildren(...xs.filter(Boolean));
-  if (which === 'pct') { put('#pct-dash', [HV.runwayFan(TRN), HV.loadRatio()]); $('#pct-cards').replaceChildren(...(cards.length ? cards : [el('p', { className: 'note', text: 'Nothing here yet.' })])); return; }
+  const HV = await import('./hubviz.js'), put = (/** @type {string} */ id, /** @type {(Node | null | undefined)[]} */ xs) => $(id).replaceChildren(.../** @type {Node[]} */ (xs.filter(Boolean)));
+  if (which === 'pct') { put('#pct-dash', [HV.runwayFan(TRN ?? null), HV.loadRatio()]); $('#pct-cards').replaceChildren(...(cards.length ? cards : [el('p', { className: 'note', text: 'Nothing here yet.' })])); return; }
   put('#fitness-dash', [HV.avgYear('move', 'steps', 'Steps'), HV.streaks([['10,000 steps', 'move', 'steps', (v) => v >= 10000], ['5 miles', 'move', 'miles', (v) => v >= 5], ['30 min exercise', 'exercise', 'minutes', (v) => v >= 0.5], ['10 flights', 'move', 'flights', (v) => v >= 10]])]);
   cards.length = 0;
   cards.push(el('div', { className: 'card body' }, [
@@ -147,9 +174,10 @@ async function renderTrails(which = 'fitness') {
 }
 async function renderHealth() {
   const HV = await import('./hubviz.js');
-  $('#health-dash').replaceChildren(...[HV.baselineBands([['body', 'resting_hr', 'Resting HR'], ['body', 'hrv', 'HRV'], ['body', 'sleep_h', 'Sleep']]), HV.sleepClock(),
-    HV.streaks([['7 h sleep', 'body', 'sleep_h', (v) => v >= 7], ['Breathwork', 'breath', 'sessions', (v) => v >= 1], ['HRV over 70 ms', 'body', 'hrv', (v) => v > 70]])].filter(Boolean));
-  const cards = [], B = DS.body, last30 = (ds, m) => { const d = DS[ds]; if (!d) return null; const L = asLine(ds, m), r = sumRange(L, d.end - 29, d.end); return r.cnt ? (L.agg === 'mean' ? r.sum / r.cnt : r.sum) : null; };
+  $('#health-dash').replaceChildren(.../** @type {Node[]} */ ([HV.baselineBands([['body', 'resting_hr', 'Resting HR'], ['body', 'hrv', 'HRV'], ['body', 'sleep_h', 'Sleep']]), HV.sleepClock(),
+    HV.streaks([['7 h sleep', 'body', 'sleep_h', (v) => v >= 7], ['Breathwork', 'breath', 'sessions', (v) => v >= 1], ['HRV over 70 ms', 'body', 'hrv', (v) => v > 70]])].filter(Boolean)));
+  /** @type {HTMLElement[]} */
+  const cards = [], B = DS.body, last30 = (/** @type {string} */ ds, /** @type {string} */ m) => { const d = DS[ds], L = asLine(ds, m); if (!d || !L) return null; const r = sumRange(L, d.end - 29, d.end); return r.cnt ? (L.agg === 'mean' ? r.sum / r.cnt : r.sum) : null; };
   if (B) cards.push(el('div', { className: 'card hr' }, [
     el('h3', { text: 'Heart + sleep' }),
     el('div', { className: 'kv' }, [['resting_hr', 'resting', 'bpm'], ['hrv', 'HRV', 'ms'], ['sleep_h', 'sleep', 'h'], ['walking_hr', 'walking', 'bpm']].map(([m, lab, u]) => { const v = last30('body', m); return v == null ? null : el('span', {}, [lab + ' ', el('b', { text: `${num(v)} ${u}` })]); })),
@@ -174,9 +202,9 @@ async function renderHealth() {
   $('#h-cards').replaceChildren(...cards);
 }
 function renderProjects() {
-  const M = DS.move, U = DS.music, cards = [];
+  const M = DS.move, U = DS.music, /** @type {HTMLElement[]} */ cards = [];
   if (M || U) {
-    const steps = M ? totalIn('move', 'steps', M.offset, M.end) : 0, hrs = U ? totalIn('music', 'minutes', U.offset, U.end) / 60 : 0;
+    const steps = (M && totalIn('move', 'steps', M.offset, M.end)) || 0, hrs = ((U && totalIn('music', 'minutes', U.offset, U.end)) || 0) / 60;
     cards.push(el('div', { className: 'card ss' }, [
       el('h3', { text: 'STEP//SONG' }),
       el('div', { className: 'big2' }, [num(steps / 1e6, '') + 'M', el('small', { text: `steps and ${num(hrs)} hours of music on one clock` })]),
@@ -198,7 +226,7 @@ function renderProjects() {
     jump([['writing/#habit', 'Habit'], ['writing/#projects', 'Projects'], ['writing/#pace', 'Pace'], ['writing/#links', 'Links'], ['writing/#log', 'Log']])])); }
   gamesCard().then((c) => { if (!c) return; const host = $('#p-cards'); host.querySelector('.card.games')?.remove(); c.classList.add('games'); host.append(c); });
   if (DS.calls) { const C = DS.calls; cards.push(el('div', { className: 'card' }, [el('h3', { text: 'Phone calls' }),
-    el('div', { className: 'big2' }, [num(totalIn('calls', 'minutes', yearStart(C.end), C.end), C.metrics.find((m) => m.id === 'minutes').unit), el('small', { text: `on the phone in ${YR[C.end]}` })]),
+    el('div', { className: 'big2' }, [num(totalIn('calls', 'minutes', yearStart(C.end), C.end), C.metrics.find((m) => m.id === 'minutes')?.unit), el('small', { text: `on the phone in ${YR[C.end]}` })]),
     linkRow([[() => openInExplorer([['calls', 'minutes', null, [], false]], yearStart(C.end), C.end), 'Chart it']])])); }
   $('#p-cards').replaceChildren(...cards);
 }
