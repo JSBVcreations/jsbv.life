@@ -10,6 +10,10 @@ Grades: each graded number is a per-day rate (total / days with data), placed ag
 number (all years, months with at least 20 days of data). A month graded on 10-19 days is provisional: its grade carries
 the 80% range of percentiles from resampling its days ([letter, pct, lo, hi]). Percentile 80+ A, 60+ B, 40+ C, 20+ D, else F; "lower is better" numbers (resting and walking heart
 rate) are flipped. Fitness and Health are graded; Media is reported without a grade. GPA = mean of A4 B3 C2 D1 F0.
+
+Inputs:  daily.json, activities.json, step-song meta.json + plays-YEAR.json (repo files)
+Outputs: meta-log/data/months.json
+Privacy: public inputs only; private datasets are never read.
 """
 import calendar
 import datetime as dt

@@ -21,6 +21,10 @@ Output
              and plays as a flat list [second of day, seconds played, track, class]  (class 0 full, 1 part, 2 skip)
   states[]   name, abbr, sobo_a, sobo_b
   profile    {step_mi, ft[]} southbound from Katahdin, every 2 miles
+
+Inputs:  the inputs listed above
+Outputs: trail/data/trail-radio.json
+Privacy: Spotify rule: only track ids come from the raw export; no IP, platform, country or timestamps.
 """
 import collections, datetime as dt, glob, json, os, re, sys
 

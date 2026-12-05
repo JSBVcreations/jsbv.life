@@ -13,6 +13,10 @@ Mile convention (SOBO): mile 0 = Katahdin summit, 2192 = Springer Mtn.
   9/4 'Skipped' 1166.7 -> 1257.8 (91.1 mi, Skyland skip): counts as 0 hiked.
 Extended day: 2019-11-06 runs to ~10:00 Nov 7 (EXTENDED_DAYS in build_step_song.py). The phone already folds
 those hours into Nov 6, so the log's Nov 7 miles (Springer + Approach, done before 10:00) fold into Nov 6 here.
+
+Inputs:  2019-AT-SOBO-for-json.xlsx (outside the repo, git-ignored), step-song/data/meta.json + hourly.json, scripts/config/at_profile.json
+Outputs: step-song/data/at2019-log.json
+Privacy: raw workbooks stay outside the repo; only the log's first 11 columns (date, day kind, miles, where the day ended) are read.
 """
 import json, os, sys, statistics as st
 from datetime import date, timedelta

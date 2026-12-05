@@ -8,6 +8,10 @@ profile, climb by day and soundtrack by terrain from this slice, so it doesn't n
 Output: start (day 0 of the day index), the trip object as meta.json has it, the genre list, the artist and
 track names the trip's hours point at, and the phone's daily elevation and extended-day hours for the trip's days.
 Frozen data: rerun only if build_step_song.py changes how it writes the trip.
+
+Inputs:  step-song/data/meta.json
+Outputs: trail/data/at-trip.json
+Privacy: repo files only, already public.
 """
 import json, os
 

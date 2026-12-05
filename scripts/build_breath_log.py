@@ -10,6 +10,10 @@ The Note column is never read: the notes are free text and mention people and pl
     Results  for breathing_basics is one breath-hold per round, "01:30 | 01:03 | 01:36"
 Only breathing_basics rows are used; the handful of cold-shower and push-up rows are skipped.
 A .csv needs nothing extra. A .numbers file needs:  pip3 install numbers-parser
+
+Inputs:  Wim Hof export_results.numbers or .csv (outside the repo, git-ignored)
+Outputs: meta-log/data/breath.json
+Privacy: breathwork rule: the Note column is never read.
 """
 import sys, os, re, json, csv, datetime as dt
 

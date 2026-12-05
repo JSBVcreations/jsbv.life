@@ -42,6 +42,10 @@ Privacy (CLAUDE.md): MetaData's "Money" sheet is never opened. On "Sleep.Habits"
 bed, hours slept) are read; the habit columns (meditation, reading, piano) are not. Body weight, waist, body fat,
 macros and sleep go to the private database and the sealed dataset only; the 2024 training notes go to the private database only.
 Stock macOS python3 is enough (stdlib only).
+
+Inputs:  the workbooks and pulled Sheet JSON listed above, in "jsbv data"
+Outputs: fitness/data/fitness.json, meta-log/data/lifting.json (public); meta-log/data/private/fitness.sqlite and fitness_body.json (git-ignored)
+Privacy: fitness workbook rules (the Privacy paragraph above): Money sheet never opened, Sleep.Habits A-D only, notes and body data private or sealed.
 """
 import collections
 import datetime as dt

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build meta-log/data/smoking.json (day totals of cigarettes and spliffs) from the smoking-log workbook.
+"""Build meta-log/data/private/smoking.json (day totals of cigarettes and spliffs) from the smoking-log workbook.
     python3 scripts/build_smoking_log.py "/path/to/2026-fall-smoking.xlsx"     # or the same file saved as .numbers
     python3 scripts/build_meta_log.py                                          # then fold it into the site
 The workbook stays OUTSIDE this repo (in "jsbv data"; *.xlsx / *.numbers are git-ignored).
@@ -7,6 +7,10 @@ Log sheet columns read: Year, Month, Day, Time (hhmm) and Type (or, in the older
 The Pouch / Pack and Note columns are never opened (notes can name people).
 Types: Cigarette, Spliff, Joint, Pen, Pinner, Edible.
 An .xlsx needs nothing beyond the standard library; a .numbers file needs:  pip3 install numbers-parser
+
+Inputs:  the smoking-log workbook (outside the repo, git-ignored)
+Outputs: meta-log/data/private/smoking.json (git-ignored), sealed into private.enc.json by build_meta_log.py
+Privacy: private dataset: never committed in plain form; Pouch / Pack and Note never read.
 """
 import datetime as dt
 import json

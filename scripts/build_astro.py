@@ -23,6 +23,10 @@ astro.json
   lunations  [[iso datetime UTC, k (0 new, 1 first quarter, 2 full, 3 last quarter), Moon lon, local date], ...]
   daily      {start, n, el[] (Moon-Sun elongation, whole degrees), load[] (sum of active transit weights),
              lun[] (0, 1 new moon, 2 full moon, 3 first quarter, 4 last quarter: the Connecticut day it falls on)}
+
+Inputs:  JSBV meta/text.txt (git-ignored, local only)
+Outputs: meta-log/data/astro.json
+Privacy: natal chart rule: the birth date, time and place are never written; only computed positions and dates.
 """
 import json, math, os, re, datetime as dt
 
