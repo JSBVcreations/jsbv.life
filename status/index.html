@@ -46,7 +46,7 @@
 .empty { color: var(--dim); font: 400 var(--s-0) var(--f-data); padding: 8px 0; }
 th, td { text-align: left; }
 th button { all: unset; cursor: pointer; }
-th button:hover, th button[aria-sort] { color: var(--hot); }
+th button:hover, th[aria-sort] button { color: var(--hot); }
 td.steps { white-space: normal; min-width: 220px; color: var(--ink); }
 td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--kc); }
 td a { color: var(--step); }
@@ -231,9 +231,10 @@ function table(rows) {
   rows = [...rows].sort((a, b) => { const x = ord(a), y = ord(b); return (x < y ? -1 : x > y ? 1 : 0) * V.dir || a.name.localeCompare(b.name); });
   const head = el('tr', {}, COLS.map(([key, l]) => {
     const b = el('button', { type: 'button', text: l + (V.sort === key ? (V.dir > 0 ? ' ↑' : ' ↓') : '') });
-    if (V.sort === key) b.setAttribute('aria-sort', V.dir > 0 ? 'ascending' : 'descending');
     b.addEventListener('click', () => { V.dir = V.sort === key ? -V.dir : (key === 'last_activity' ? -1 : 1); V.sort = key; table(shown()); });
-    return el('th', { scope: 'col' }, [b]);
+    const th = el('th', { scope: 'col' }, [b]);
+    if (V.sort === key) th.setAttribute('aria-sort', V.dir > 0 ? 'ascending' : 'descending');   // on the header cell, where ARIA allows it
+    return th;
   }));
   const dot = (l, c) => { const s = el('span', {}, [el('i', { className: 'dot' }), l]); s.style.setProperty('--kc', c); return s; };
   const body = rows.map((p) => el('tr', {}, [
