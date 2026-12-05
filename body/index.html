@@ -40,7 +40,7 @@ body::after { content: none; }
 .fig text { font: 600 10px var(--f-ui); fill: var(--dim); letter-spacing: .2em; }
 .scale { display: flex; align-items: center; gap: 8px; font: 400 11px var(--f-data); color: var(--dim); margin-top: 8px; }
 .scale i { flex: 1; height: 8px; border-radius: 4px; }
-.panel h3 { font: 700 var(--s-2) var(--f-ui); margin: 0 0 2px; letter-spacing: .06em; color: var(--hot); }
+.panel h2, .panel h3 { font: 700 var(--s-2) var(--f-ui); margin: 0 0 2px; letter-spacing: .06em; color: var(--hot); }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0 12px; }
 .kv div { background: rgba(255,255,255,0.03); border: 1px solid var(--grid); border-radius: 9px; padding: 8px 10px; }
 .kv small { display: block; font: 600 10px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
@@ -172,7 +172,7 @@ import { $, el, svg, loadJSON } from '../assets/core.js';
   function show(id) {
     sel = id; const g = G[id], ex = B.ex[id] || [];
     $('#panel').replaceChildren(...[
-      el('h3', { text: g.name }),
+      el('h2', { text: g.name }),
       el('div', { className: 'kv' }, [
         el('div', {}, [el('small', { text: 'Last hit' }), el('b', { text: ago(g.since) })]),
         el('div', {}, [el('small', { text: 'Clear in' }), el('b', { text: fmtH(g.ready) })]),
