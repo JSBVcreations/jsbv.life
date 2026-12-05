@@ -10,6 +10,10 @@ Inputs stay OUTSIDE this repo (in "jsbv data"; *.pdf and *.numbers are git-ignor
   Start Date, End Date and Season Theme are read. Notes and Group Chat Iteration name people and are never read.
 
 Needs:  pip3 install pypdf numbers-parser
+
+Inputs:  Epic Games export PDF + Fortnite-Library-Manager.numbers (outside the repo, git-ignored)
+Outputs: games/data/fortnite.json
+Privacy: Epic rule: only "Past Seasons" is read; the calendar's Notes / Group Chat columns are never read.
 """
 import datetime as dt
 import json

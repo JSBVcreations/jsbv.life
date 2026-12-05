@@ -26,6 +26,10 @@ Output layout
   pre_at      the PRE_DAYS (111) days before the AT start, from the STEP//SONG phone data:
               {start, end, depart, n, steps[], miles[], flights[], active_h[]} (active hour = >= 1000 steps).
               The training calendar lines these up by days-until-departure against the PCT build.
+
+Inputs:  plan.json, plan-adjusted.json, activities.json, at2019-log.json and an optional HealthView folder
+Outputs: pct-training/data/training.json
+Privacy: Strava rule (titles and numbers only); health files via build_health_log's MOVE/VITALS list; plan.json is never edited.
 """
 import datetime as dt, json, os, sys
 

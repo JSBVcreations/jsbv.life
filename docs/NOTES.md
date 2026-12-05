@@ -66,14 +66,17 @@ Data refresh: `docs/UPDATING.md`.
 
 ## Site hierarchy + tabs
 Rule: a page should be about a screen or two tall per tab. Long pages get tabs, not more scrolling.
-- Five top-level sections, the same everywhere (`assets/site.js` `PRIMARY`): Home · Fitness · Health · Media · Data.
-  Old names still land: `#trails` and `#highlights` → Fitness, `#projects` and `#movies` → Media, `experiments` → Data.
-  - Root `index.html` (hash views, `assets/views/main.js` `VIEWS`): Home `#report` · `#fitness` (`renderTrails()`) ·
-    `#health` (`renderHealth()`) · `#media` (`renderProjects()`) · `#data` (`renderData()`). Hubs are cards of jump links
+- Three top-level sections since Nov 29 2026, the same everywhere (`assets/site.js` `PRIMARY`): Now · Projects · Data (the
+  locked Raw section). Old names still land (`main.js` `ALIAS`): `#home` → Now, `#projects`/`#dashboard` → `#report`,
+  `#trails`/`#highlights` → Fitness, `#movies` → `#watched`, `#raw` → Data.
+  - Root `index.html` (hash views, `assets/views/main.js` `VIEWS`, section per view in `NAV_OF`): Now `#now` · Projects:
+    Dashboard `#report`, `#pct` (`renderPct()`), `#fitness` (`renderTrails()`), `#health` (`renderHealth()`), `#media`
+    (`renderProjects()`), Movies & TV `#watched`, Lab `#experiments`, Analyses `#tools` (`renderTools()`) · Raw (passphrase):
+    `#data` (`renderData()`), `#days`, `#explore`, `#calendar`, `#gantt`. Hubs are cards of jump links
     straight to a tab on the target page (`pct-training/#calendar`, `trail/#trail-states`, `trail/#replay`, ...).
-  - Data family: `#data`, `#explore`, `#calendar`, `#gantt` and the Lab `#experiments/<key>` share the `#subnav` tab bar, with Data lit up top.
-  - Lab (`assets/views/lab.js`): one experiment open at a time, `#experiments/<key>`, keys in `E_TABS` (corr first and the default,
-    then rings, week, tide, pairs, ridge, clock, screens, wimhof, eras, strata). Racing 2019 is now "Low tide": the 111 days of
+  - Projects views share the `#subnav-p` tab bar and Raw views the `#subnav` bar; Raw stays locked (`RAW` in main.js) until the private panel opens.
+  - Lab (`assets/views/lab.js`): one experiment open at a time, `#experiments/<key>`, keys in `E_TABS` (links first and the default,
+    then shifts, rings, week, tide, ridge, clock, screens, wimhof, eras, strata; `corr` and `pairs` alias to links). Racing 2019 is now "Low tide": the 111 days of
     walking before the AT (training.json `pre_at`, phone) as the floor for the PCT countdown. It is a PCT//PREP tab
     (`pct-training/#low-tide`, alias `#race`) and a home panel (`drawRace` → `#r-race`); `#experiments/race` redirects there.
     The "now" line uses phone miles while the Health export covers the day (or the Strava hike if longer) and Strava hikes alone
@@ -88,8 +91,8 @@ Rule: a page should be about a screen or two tall per tab. Long pages get tabs, 
     (`<dialog id="rc">`): Final, stars, verdict, quadrant bars, then only the categories Jack scored (band text + his note in
     full), propaganda, custom scales, surprise actors, and the only IMDb link (a button).
 - Sub-pages load the shared `assets/theme.css` (before their own `<style>`) and `assets/site.js` (before their own script); page scripts are ES modules importing `assets/core.js`. They declare
-  `<nav class="site" data-here="fitness|health|media|data" data-crumb="Section part|Page"></nav>` (old `trails`/`projects` values still map); site.js fills
-  in the five links (with the current one marked) and a breadcrumb.
+  `<nav class="site" data-here="pct|fitness|health|media|data" data-crumb="Section part|Page"></nav>` (old `trails` still maps); site.js fills
+  in the three links (with the current one marked), the ⌕ jump box and a breadcrumb Projects › Group › Page (`GROUP`; data = Analyses).
 - Page tabs (site.js): `<nav class="ptabs" data-default="key"><a href="#key" data-tab="key" data-alias="old-hash ...">`.
   - Any element with `data-tab="key"` is a panel. `data-off="1"` hides the panel and its tab (no data).
   - Hashes are deep links, and Back/Forward work.
@@ -100,24 +103,32 @@ Rule: a page should be about a screen or two tall per tab. Long pages get tabs, 
 
   | Page | Tab keys |
   |---|---|
-  | step-song | decade · trail (aliases trail-calendar/-weeks/-states/-hours) · day · cuts |
+  | step-song | decade · day · cuts (old `#trail*` hashes redirect to `trail/`) |
   | photo-library | overview · captured · worklog · space · lightroom |
-  | trail | radio · replay · map (state hashes like `#me` open Radio) |
-  | pct-training | plan · calendar · low-tide · days · recovery · pace · trail-weeks |
+  | trail | log · phases · radio · replay · map (state hashes like `#me` open Radio) |
+  | pct-training | plan · calendar · low-tide · phases · days · recovery · pace · trail-weeks |
+  | fitness | overview · tally · prs · lifts · sessions · exercises · cardio · bodyweight · body |
+  | writing | habit · projects · pace · links · log |
+  | phone | overview · people · rhythm · capture · links |
+  | timelines | overview · compare · after · map |
+  | astro | chart · now · timeline · periods · lens · sky |
+  | months | months · seasons |
+  | games | fortnite · seasons |
+  | status | board · table · heatmap |
 
   `--tab-accent` sets each page's tab colour.
 - New page checklist: include theme.css + site.js, a module script on core.js, `data-page` on `<html>`, `nav.site` with data-here/data-crumb, tabs if it runs past ~2 screens,
-  and a card or jump link in a hub (`renderTrails()`, `renderHealth()` or `renderProjects()` in `assets/views/data.js`).
-- Data cards come from daily.json; `DIR` gives each one its blurb and own-page link. `HIDE_IN_DATA` keeps the trail log out
-  of Data (it lives under Fitness).
-- `meta-log/`, `data/`, `highlights/` (→ `#fitness`), `experiments/` are redirect stubs. `meta-log/data/` still holds the
-  data files. The 404 page links the five sections.
+  a `DEST` entry in `assets/site.js`, and a card or jump link in a hub (`renderTrails()`, `renderHealth()`, `renderProjects()` or `renderTools()` in `assets/views/data.js`).
+- Data cards come from daily.json; `DIR` gives each one its blurb and own-page link. `HIDE_IN_DATA` keeps trail, fortnite and
+  astro out of the Data table (they have their own cards).
+- `meta-log/`, `data/`, `highlights/` (→ `#trails` → Fitness), `experiments/` are redirect stubs. `meta-log/data/` still holds the
+  data files. The 404 page still links the old five sections (Home, Fitness, Health, Media, Data); every link still lands.
 - Heights (desktop px, sum of 13 views) went from 45,010 to 22,865; on phone from 87,293 to 36,005. Measuring script:
   render each view at 1280 and 390 wide and read `scrollHeight`.
 
 ## META//LOG data + views (app is the root index.html; data in meta-log/data/)
 - Root `index.html` is markup + CSS; its JS is one module per view in `assets/views/` (`main.js` routes and imports a view's module the
-  first time its hash opens; `state.js` loads the data: `summary.json` for Home, the per-dataset files in `meta-log/data/days/` for everything else, plus the Moon computed by `assets/moon.js`). Views besides the nav ones above: `#report` (the home dashboard,
+  first time its hash opens; `state.js` loads the data: `summary.json` for the Dashboard (`#report`), the per-dataset files in `meta-log/data/days/` for everything else, plus the Moon computed by `assets/moon.js`). Views besides the nav ones above: `#report` (the home dashboard,
   rebuilt Nov 14, 2026: two hero panels, PCT//PREP from `pct-training/data/training.json` and PHOTO//SORT from
   `daily.snapshots`, over a grid of tiles. One tile per umbrella in `GROUPS` (Activity, Health, Music, Watching, Calls,
   Breathwork, Photos); a metric appears only under its umbrella (Listening and Plays under Music). Tiles change only when clicked: the

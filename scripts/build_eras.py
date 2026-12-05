@@ -5,6 +5,10 @@ Reads the STEP//SONG outputs already in the repo (step-song/data/meta.json + pla
 build_step_song.py. Writes step-song/data/eras.json: numbers and artist names only (no track ids, no times of day).
 
 Artists kept: each year's top 2 by minutes, then the decade's biggest until there are N_ARTISTS.
+
+Inputs:  step-song/data/meta.json + plays-YYYY.json
+Outputs: step-song/data/eras.json
+Privacy: repo files only; artist names and minutes, no track ids or times of day.
 """
 import collections
 import datetime as dt

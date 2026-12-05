@@ -9,6 +9,10 @@ scorecard.json is pulled from the Screening Scorecard (a private claude.ai page)
 script copies the scores, quadrant scores, Final, stars, verdict, propaganda meter, custom scales, surprise actors and
 Jack's per-category notes (published at his request, Nov 19, 2026; they're his own comments on the films).
 Standard library only.
+
+Inputs:  "jsbv data"/scorecard.json (pulled by Claude, outside the repo)
+Outputs: meta-log/data/watch-scores.json
+Privacy: watch rule: notes are published (Jack, Nov 19), but flag a new note that names someone he watched with.
 """
 import sys, os, json
 

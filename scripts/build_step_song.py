@@ -5,12 +5,17 @@ Merges Spotify Extended Streaming History (UTC) with Apple Health hourly exports
 (HealthView CSVs, device-local time) into compact JSON for the web explorer.
 
 Usage:
-  python3 scripts/build_data.py <spotify_dir> <health_dir> <out_dir>
+  python3 scripts/build_step_song.py <spotify_dir> <health_dir> step-song/data
 
 Outputs (out_dir):
   meta.json          dictionaries, daily aggregates, cross-cut stats
+  tracks.json        the track table [[name, artistIdx, album, durationSec, sleep 0|1]] (loaded with the Day tab)
   hourly.json        per-day x 24h arrays: steps, flights, distance, listening seconds
   plays-YYYY.json    flat play list per year (loaded on demand by the day view)
+
+Inputs:  Spotify Extended Streaming History folder and HealthView CSV folder (both outside the repo)
+Outputs: step-song/data/meta.json, tracks.json, hourly.json, plays-YYYY.json
+Privacy: raw Spotify JSON holds IP addresses: only track ids and play data are written; never maxfield.life/spotify.
 """
 import sys, json, glob, csv, os, collections, math, re, statistics
 from datetime import datetime, timedelta, date, timezone

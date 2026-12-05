@@ -9,6 +9,10 @@ run this file on its own to rebuild them from the daily.json on disk.
                                  `from` keeps the dataset's real first day index; `offset` + `n` describe the tail.
 
 daily.json stays the full file the Python builders and export_for_claude.py read; the pages never fetch it.
+
+Inputs:  meta-log/data/daily.json
+Outputs: meta-log/data/days/<id>.json, meta-log/data/days/index.json, meta-log/data/summary.json
+Privacy: copies daily.json only, which never holds a privacy.json dataset (those are sealed by build_meta_log.py).
 """
 import glob
 import hashlib

@@ -13,6 +13,10 @@ means he was up late. The time comes from the Date cell ("2025-15-01 01:30", "..
 the export has one; a UTC time or offset is turned into New York time first. A row with no time stays on its date.
 Only breathing_basics rows are used; the handful of cold-shower and push-up rows are skipped.
 A .csv needs nothing extra. A .numbers file needs:  pip3 install numbers-parser
+
+Inputs:  Wim Hof export_results.numbers or .csv (outside the repo, git-ignored)
+Outputs: meta-log/data/breath.json
+Privacy: breathwork rule: the Note column is never read.
 """
 import sys, os, re, json, csv, datetime as dt
 from zoneinfo import ZoneInfo

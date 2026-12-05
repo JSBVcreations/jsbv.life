@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Write meta-log/data/manifest.json from scripts/config/registry.json: every source, its output files, their size and
-how far their data runs. Run last by update.py. Stdlib only."""
+how far their data runs. Run last by update.py. Stdlib only.
+
+Inputs:  scripts/config/registry.json and the output files it names
+Outputs: meta-log/data/manifest.json
+Privacy: paths, sizes and dates only; never opens a raw export.
+"""
 import datetime as dt, glob, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

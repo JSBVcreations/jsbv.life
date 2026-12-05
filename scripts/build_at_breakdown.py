@@ -24,6 +24,10 @@ Output
 State borders: northbound mileposts from Greenbelly's AT map (0-2189.1), flipped to southbound and
 scaled to the log's 2192-mile convention. The Katahdin climb (5 mi) counts under Maine and the Approach
 Trail (9 mi) under Georgia. "Moving hour" = an hour with >= 1,000 steps, as in build_at_log.py.
+
+Inputs:  step-song/data/at2019-log.json, step-song/data/hourly.json, scripts/config/at_profile.json (repo files)
+Outputs: step-song/data/at2019-breakdown.json
+Privacy: repo files only, already public; numbers only.
 """
 import datetime as dt, json, os, statistics as st
 
