@@ -55,6 +55,8 @@
     ['WORD//COUNT · Habit', 'media', 'writing/#habit', 'writing words calendar streak'], ['WORD//COUNT · Projects', 'media', 'writing/#projects', 'writing'],
     ['WORD//COUNT · Pace', 'media', 'writing/#pace', 'writing words per hour'], ['WORD//COUNT · Links', 'media', 'writing/#links', 'writing correlations good days'],
     ['WORD//COUNT · Log', 'media', 'writing/#log', 'writing sessions'],
+    ['GAME//LOG · Daily', 'media', 'games/#daily', 'daily games map tap krillion wordle scores'], ['GAME//LOG · Records', 'media', 'games/#records', 'daily games ath atl all-time high low best worst days'],
+    ['GAME//LOG · Links', 'media', 'games/#links', 'daily games correlations sleep steps good days'],
     ['GAME//LOG · Fortnite', 'media', 'games/#fortnite', 'video games seasons'], ['GAME//LOG · Seasons', 'media', 'games/#seasons', 'video games table'],
     ['Data · Datasets', 'raw', '#data', 'data all private unlock'], ['Data · Days', 'raw', '#days', 'table rows csv download database'],
     ['Data · Explorer', 'raw', '#explore', 'chart any metric'], ['Data · Calendar', 'raw', '#calendar', 'heatmap'],

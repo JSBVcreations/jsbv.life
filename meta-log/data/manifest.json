@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-03",
+ "generated": "2026-12-05",
  "sources": [
   {
    "id": "health",
@@ -12,7 +12,7 @@
     "pct-training/#recovery"
    ],
    "through": "2026-11-30",
-   "age_days": 3,
+   "age_days": 5,
    "stale": false,
    "files": [
     {
@@ -31,7 +31,7 @@
     "/#watched"
    ],
    "through": "2026-11-27",
-   "age_days": 6,
+   "age_days": 8,
    "stale": false,
    "files": [
     {
@@ -74,7 +74,7 @@
     "/#explore"
    ],
    "through": "2026-11-27",
-   "age_days": 6,
+   "age_days": 8,
    "stale": false,
    "files": [
     {
@@ -94,7 +94,7 @@
     "/#explore"
    ],
    "through": "2026-11-16",
-   "age_days": 17,
+   "age_days": 19,
    "stale": false,
    "files": [
     {
@@ -118,7 +118,7 @@
     "/#explore"
    ],
    "through": "2026-12-01",
-   "age_days": 2,
+   "age_days": 4,
    "stale": false,
    "files": [
     {
@@ -138,7 +138,7 @@
     "/#explore"
    ],
    "through": "2025-10-01",
-   "age_days": 428,
+   "age_days": 430,
    "stale": false,
    "files": [
     {
@@ -158,7 +158,7 @@
     "/#explore"
    ],
    "through": "2026-11-23",
-   "age_days": 10,
+   "age_days": 12,
    "stale": false,
    "files": [
     {
@@ -169,6 +169,31 @@
     {
      "path": "writing/data/sessions.json",
      "kb": 6,
+     "through": null
+    }
+   ]
+  },
+  {
+   "id": "games",
+   "name": "Daily games",
+   "kind": "app export",
+   "builder": "build_daily_games.py",
+   "pages": [
+    "games/#daily",
+    "/#now"
+   ],
+   "through": "2026-12-05",
+   "age_days": 0,
+   "stale": false,
+   "files": [
+    {
+     "path": "meta-log/data/games.json",
+     "kb": 8,
+     "through": "2026-12-05"
+    },
+    {
+     "path": "games/data/daily.json",
+     "kb": 31,
      "through": null
     }
    ]
@@ -201,7 +226,7 @@
     "games/"
    ],
    "through": "2026-11-15",
-   "age_days": 18,
+   "age_days": 20,
    "stale": false,
    "files": [
     {
@@ -220,7 +245,7 @@
     "pct-training/"
    ],
    "through": "2026-12-03",
-   "age_days": 0,
+   "age_days": 2,
    "stale": false,
    "files": [
     {
@@ -244,7 +269,7 @@
     "pct-training/#plan"
    ],
    "through": "2026-12-03",
-   "age_days": 0,
+   "age_days": 2,
    "stale": false,
    "files": [
     {
@@ -263,7 +288,7 @@
     "photo-library/"
    ],
    "through": "2026-11-22",
-   "age_days": 11,
+   "age_days": 13,
    "stale": false,
    "files": [
     {
@@ -288,7 +313,7 @@
     "/#experiments/eras"
    ],
    "through": "2026-12-01",
-   "age_days": 2,
+   "age_days": 4,
    "stale": false,
    "files": [
     {
@@ -298,7 +323,7 @@
     },
     {
      "path": "step-song/data/hourly.json",
-     "kb": 1306,
+     "kb": 1023,
      "through": null
     },
     {
@@ -438,7 +463,7 @@
     "/#explore (overlay)"
    ],
    "through": "2026-12-03",
-   "age_days": 0,
+   "age_days": 2,
    "stale": false,
    "files": [
     {
@@ -459,7 +484,7 @@
     "/#explore"
    ],
    "through": "2026-12-03",
-   "age_days": 0,
+   "age_days": 2,
    "stale": false,
    "files": [
     {
@@ -477,14 +502,14 @@
    "pages": [
     "/ (all views)"
    ],
-   "through": "2026-12-03",
+   "through": "2026-12-05",
    "age_days": 0,
    "stale": false,
    "files": [
     {
      "path": "meta-log/data/daily.json",
-     "kb": 1077,
-     "through": "2026-12-03"
+     "kb": 1085,
+     "through": "2026-12-05"
     },
     {
      "path": "meta-log/data/days/astro.json",
@@ -497,29 +522,59 @@
      "through": null
     },
     {
+     "path": "meta-log/data/days/breath.dims.json",
+     "kb": 63,
+     "through": null
+    },
+    {
      "path": "meta-log/data/days/breath.json",
-     "kb": 105,
+     "kb": 41,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/calls.dims.json",
+     "kb": 13,
      "through": null
     },
     {
      "path": "meta-log/data/days/calls.json",
-     "kb": 15,
+     "kb": 2,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/exercise.dims.json",
+     "kb": 3,
      "through": null
     },
     {
      "path": "meta-log/data/days/exercise.json",
-     "kb": 5,
+     "kb": 1,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/fortnite.dims.json",
+     "kb": 38,
      "through": null
     },
     {
      "path": "meta-log/data/days/fortnite.json",
-     "kb": 65,
+     "kb": 26,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/games.dims.json",
+     "kb": 7,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/games.json",
+     "kb": 1,
      "through": null
     },
     {
      "path": "meta-log/data/days/index.json",
      "kb": 3,
-     "through": "2026-12-03"
+     "through": "2026-12-05"
     },
     {
      "path": "meta-log/data/days/lifting.json",
@@ -527,18 +582,33 @@
      "through": null
     },
     {
+     "path": "meta-log/data/days/lightroom.dims.json",
+     "kb": 40,
+     "through": null
+    },
+    {
      "path": "meta-log/data/days/lightroom.json",
-     "kb": 48,
+     "kb": 8,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/move.dims.json",
+     "kb": 124,
      "through": null
     },
     {
      "path": "meta-log/data/days/move.json",
-     "kb": 186,
+     "kb": 62,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/music.dims.json",
+     "kb": 303,
      "through": null
     },
     {
      "path": "meta-log/data/days/music.json",
-     "kb": 336,
+     "kb": 33,
      "through": null
     },
     {
@@ -547,8 +617,13 @@
      "through": null
     },
     {
+     "path": "meta-log/data/days/photos.dims.json",
+     "kb": 84,
+     "through": null
+    },
+    {
      "path": "meta-log/data/days/photos.json",
-     "kb": 117,
+     "kb": 34,
      "through": null
     },
     {
@@ -557,24 +632,39 @@
      "through": null
     },
     {
-     "path": "meta-log/data/days/watch.json",
-     "kb": 35,
+     "path": "meta-log/data/days/watch.dims.json",
+     "kb": 33,
      "through": null
     },
     {
-     "path": "meta-log/data/days/water.json",
+     "path": "meta-log/data/days/watch.json",
+     "kb": 3,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/water.dims.json",
      "kb": 1,
      "through": null
     },
     {
+     "path": "meta-log/data/days/water.json",
+     "kb": 0,
+     "through": null
+    },
+    {
+     "path": "meta-log/data/days/writing.dims.json",
+     "kb": 11,
+     "through": null
+    },
+    {
      "path": "meta-log/data/days/writing.json",
-     "kb": 16,
+     "kb": 4,
      "through": null
     },
     {
      "path": "meta-log/data/summary.json",
-     "kb": 18,
-     "through": "2026-12-03"
+     "kb": 19,
+     "through": "2026-12-05"
     },
     {
      "path": "meta-log/data/private.enc.json",
@@ -592,13 +682,32 @@
     "/#report"
    ],
    "through": "2026-12-01",
-   "age_days": 2,
+   "age_days": 4,
    "stale": false,
    "files": [
     {
      "path": "meta-log/data/seasons.json",
      "kb": 31,
      "through": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "id": "college",
+   "name": "College by semester",
+   "kind": "derived + hand-typed",
+   "builder": "build_college.py",
+   "pages": [
+    "college/"
+   ],
+   "through": null,
+   "age_days": null,
+   "stale": false,
+   "files": [
+    {
+     "path": "college/data/college.json",
+     "kb": 18,
+     "through": null
     }
    ]
   },
@@ -613,7 +722,7 @@
     "fitness/"
    ],
    "through": "2025-10-22",
-   "age_days": 407,
+   "age_days": 409,
    "stale": false,
    "files": [
     {
@@ -638,7 +747,7 @@
     "/#report"
    ],
    "through": "2026-12-03",
-   "age_days": 0,
+   "age_days": 2,
    "stale": false,
    "files": [
     {
@@ -657,7 +766,7 @@
     "body/"
    ],
    "through": "2026-12-03",
-   "age_days": 0,
+   "age_days": 2,
    "stale": false,
    "files": [
     {

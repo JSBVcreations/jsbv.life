@@ -353,6 +353,109 @@
    }
   },
   {
+   "id": "games",
+   "name": "Daily games",
+   "kind": "app export",
+   "raw": "jsbv data/YYYY-MM-DD-daily-score.csv (every play so far: game, puzzle, score or guesses, solved, time)",
+   "builder": "build_daily_games.py",
+   "sql_first": true,
+   "outputs": [
+    "meta-log/data/games.json",
+    "games/data/daily.json"
+   ],
+   "pages": [
+    "games/#daily",
+    "/#now"
+   ],
+   "stale_days": 7,
+   "run": {
+    "order": 63,
+    "label": "Daily games",
+    "find": [
+     {
+      "glob": [
+       "*daily-score*.csv"
+      ]
+     }
+    ],
+    "args": [
+     "{0}"
+    ],
+    "export": {
+     "table": "daily_games",
+     "date": "date",
+     "out": "meta-log/data/games.json",
+     "start": "first",
+     "empty_ok": true,
+     "dataset": {
+      "id": "games",
+      "name": "Daily games",
+      "source": "Daily-score export: Map Tap, Krillion, Wordle and more (games/#daily)"
+     },
+     "metrics": [
+      {
+       "id": "score",
+       "name": "Game score",
+       "unit": "pctile",
+       "agg": "mean",
+       "col": "pct",
+       "color": "#9b7bff",
+       "round": 1
+      },
+      {
+       "id": "played",
+       "name": "Games played",
+       "unit": "games",
+       "agg": "sum",
+       "col": "play",
+       "color": "#ff6fd8"
+      },
+      {
+       "id": "solved",
+       "name": "Games solved",
+       "unit": "games",
+       "agg": "sum",
+       "col": "solved",
+       "color": "#b6ff5c"
+      }
+     ],
+     "dims": [
+      {
+       "id": "game",
+       "name": "Game",
+       "col": "game_id",
+       "name_col": "game",
+       "metrics": [
+        "score",
+        "played"
+       ],
+       "cats": "auto"
+      }
+     ],
+     "rows": {
+      "out": "games/data/daily.json",
+      "cols": [
+       "date",
+       "time",
+       "game",
+       "game_id",
+       "puzzle",
+       "score",
+       "guesses",
+       "solved",
+       "seconds",
+       "hints",
+       "measure",
+       "better",
+       "value",
+       "pct"
+      ],
+      "order": "date, time, game"
+     }
+    }
+   }
+  },
+  {
    "id": "smoking",
    "name": "Smoking (private)",
    "kind": "manual log",

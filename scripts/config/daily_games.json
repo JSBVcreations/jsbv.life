@@ -1,0 +1,20 @@
+{
+  "how": "One entry per daily web game in the daily-score export (build_daily_games.py). measure: the column that scores a play (score or guesses). better: high or low. A game not listed here scores by `score` (higher is better) when it has one, else by `guesses` (fewer is better). A failed play (solved false) always ranks below every solved play of that game.",
+  "games": {
+    "Map Tap":      {"measure": "score",   "better": "high"},
+    "Krillion":     {"measure": "score",   "better": "high"},
+    "Wordle":       {"measure": "guesses", "better": "low"},
+    "Size it Up":   {"measure": "score",   "better": "high"},
+    "Redactle":     {"measure": "guesses", "better": "low"},
+    "Time Guesser": {"measure": "score",   "better": "high"},
+    "Eraly":        {"measure": "score",   "better": "high"},
+    "Farflung":     {"measure": "score",   "better": "high"},
+    "Semantle":     {"measure": "guesses", "better": "low"},
+    "Fermi":        {"measure": "score",   "better": "low"},
+    "Hivemind":     {"measure": "score",   "better": "high"},
+    "Noillirk":     {"measure": "score",   "better": "high"},
+    "World Warp":   {"measure": "score",   "better": "low"},
+    "MedRare":      {"measure": "score",   "better": "high"},
+    "Blird":        {"measure": "guesses", "better": "low"}
+  }
+}

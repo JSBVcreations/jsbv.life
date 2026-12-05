@@ -227,6 +227,21 @@ Rule: a page should be about a screen or two tall per tab. Long pages get tabs, 
   to open.spotify.com. Full tracks only when the visitor is signed in to Spotify; otherwise 30-second previews.
 - Linked from the AT card in `renderTrails()` and the trail log's view switcher in STEP//SONG.
 
+## GAME//LOG daily games (games/#daily, Dec 5, 2026)
+- Source: the daily-score CSV export (one row per play, cumulative; newest file wins). `scripts/build_daily_games.py` →
+  store `src_daily_games` (all columns public) → `export_public.py games` → `meta-log/data/games.json` (day dataset `games`:
+  score = mean percentile, played, solved; dim `game`) + `games/data/daily.json` (every play).
+- Day = logged_at in America/New_York; a play before 5 AM counts toward the day before (same rule as Wim Hof).
+- Scoring per game in `scripts/config/daily_games.json` (measure score or guesses; better high or low). Claude's guesses
+  on Dec 5: Fermi and World Warp lower is better, Noillirk higher. `pct` = mid-rank percentile within the game over every
+  play (100 = best ever); a failed play ranks below every solved one. Percentiles shift as plays are added.
+- Page: game chips (click toggles, double-click shows one game; remembered in localStorage `jsbv.games.off`) drive the
+  Daily, Records and Links tabs. Daily: day score bars + each play as a dot, then one small chart per game (up = better,
+  ATH/ATL marked). Records: ATH/ATL per game with date and puzzle; best/worst 7 days (2+ games) with sleep (night_h) and
+  steps. Links: every day metric vs the day score (same day / day before / next day; Spearman, BH q), plus first-game hour
+  and games played; best/worst = top/bottom quarter of game days.
+- Home: Now has a Daily games row under Media (`games:score`); Dashboard has a Daily games tile.
+
 ## VIDEO//GAMES (games/) and Smoking (Nov 15, 2026)
 - `games/index.html` (Data › Video games; tabs fortnite · seasons) reads `games/data/fortnite.json`, written by
   `scripts/build_fortnite.py <Epic export .pdf> <Fortnite-Library-Manager.numbers>`.

@@ -1,4 +1,4 @@
-/* Home (#report): this month and PCT//PREP heroes and the Fitness · Health · Media · Writing tiles. Runs on summary.json.
+/* Home (#report): this month and PCT//PREP heroes and the Fitness · Health · Media · Writing · Daily games tiles. Runs on summary.json.
    The year by season moved to REPORT//CARDS (assets/seasons.js) and Low tide to PCT//PREP's tab on Nov 23 2026. */
 // @ts-check
 import { $, el, svg, dayIndex, iso, MON, dateLabel, num, loadJSON } from '../core.js';
@@ -16,6 +16,7 @@ const GROUPS = /** @type {[string, string, string, [string, string][]][]} */ ([
   ['health', 'Health', '#ff4d6d', [['body', 'resting_hr'], ['body', 'hrv'], ['body', 'sleep_h'], ['body', 'walking_hr'], ['breath', 'sessions'], ['breath', 'avg_hold'], ['water', 'liters']]],
   ['media', 'Media', '#ff3fb4', [['music', 'minutes'], ['watch', 'minutes'], ['watch', 'movies'], ['watch', 'episodes'], ['calls', 'minutes'], ['photos', 'items']]],
   ['writing', 'Writing', '#ffd84a', [['writing', 'words'], ['writing', 'sessions'], ['writing', 'minutes']]],
+  ['games', 'Daily games', '#9b7bff', [['games', 'score'], ['games', 'played'], ['games', 'solved']]],
   // private datasets bring their own tile (site.group), so nothing about them is written into this public page
   ...daily.datasets.flatMap((d) => { const gr = d.site && d.site.group; return gr ? [[d.id, gr[0], gr[1], gr[2].map((m) => [d.id, m])]] : []; }),
 ]).map(([id, name, color, ms]) => ({ id, name, color, ms: ms.filter(([d, m]) => DS[d] && DS[d].grain === 'day' && metricOf(d, m)) })).filter((g) => g.ms.length);
