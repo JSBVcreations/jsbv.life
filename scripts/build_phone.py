@@ -41,26 +41,21 @@ PUB = os.path.join(ROOT, 'phone', 'data', 'phone.json')
 PUB_DAY = os.path.join(ROOT, 'meta-log', 'data', 'phone.json')
 EPOCH = dt.datetime(1899, 12, 30)
 
-# ------------------------------------------------------------------ xlsx (lib/xlsx.py), as lists of cells per row
-def read_xlsx(path, want=None):
-    book = Book(path, bools='bool')
-    out = {}
-    for name in book.names:
-        if want and name not in want: continue
-        rows = []
-        for _, d in book.rows(name):
-            d = {c - 1: (int(v) if isinstance(v, float) and v.is_integer() else v) for c, v in d.items()}
-            rows.append([d.get(i) for i in range(max(d) + 1)] if d else [])
-        out[name] = rows
-    return out
+# ------------------------------------------------------------------ xlsx (lib/xlsx.py): only the named columns are decoded
+# AT&T sheets start with a title row, so the header is the first row holding every wanted name. Contact and Location are
+# read because the build needs them (numbers become aliases; Location only feeds the private CSV and the gate below).
+TALK = ['Incoming/Outgoing', 'Date', 'Time', 'Contact', 'Location', 'Minutes']
+TEXT = ['Incoming/Outgoing', 'Date', 'Time', 'Contact', 'Type']
+DATA_COLS = ['Date', 'Time', 'Usage (MB)']
+LOG_COLS = ['Date', 'When', 'How Long']           # plus Person, or Who in older logs; Notes and other sheets are never read
 
-def table(rows, header_key):
-    """rows after the header row whose first cell == header_key"""
-    for i, r in enumerate(rows):
-        if r and r[0] == header_key:
-            h = [str(x) if x is not None else '' for x in r]
-            return [dict(zip(h, x + [None] * (len(h) - len(x)))) for x in rows[i + 1:] if x and any(v not in (None, '') for v in x)]
-    return []
+def whole(v): return int(v) if isinstance(v, float) and v.is_integer() else v
+
+def read_table(book, sheet, wanted, optional=()):
+    """Rows as dicts of the wanted columns (plus any optional ones the header has); [] when the sheet or header is missing."""
+    if sheet not in book.names: return []
+    return [{k: whole(v) for k, v in r.items()}
+            for r in book.table(sheet, wanted, header='find', strict=False, keep_empty=False, optional=optional)]
 
 def pdate(s): return dt.datetime.strptime(s, '%b %d, %Y').date()
 def ptime(s): t = dt.datetime.strptime(s.strip().lower(), '%I:%M %p'); return t.hour * 60 + t.minute
@@ -84,15 +79,15 @@ files = sorted(glob.glob(os.path.join(RAW, 'ATT-usage-*.xlsx')))
 if not files: sys.exit(f'no AT&T exports in {RAW}')
 best = {}       # key -> (count in the file that holds the most copies, row)
 for f in files:
-    sh = read_xlsx(f, {'Talk', 'Text', 'Data'})
+    book = Book(f, bools='bool')
     here = collections.Counter(); keep = {}
-    for r in table(sh.get('Talk', []), 'Incoming/Outgoing'):
+    for r in read_table(book, 'Talk', TALK):
         k = ('call', r['Incoming/Outgoing'], r['Date'], r['Time'], norm(r['Contact']), r['Minutes'])
         here[k] += 1; keep[k] = r
-    for r in table(sh.get('Text', []), 'Incoming/Outgoing'):
+    for r in read_table(book, 'Text', TEXT):
         k = ('text', r['Incoming/Outgoing'], r['Date'], r['Time'], norm(r['Contact']), r['Type'])
         here[k] += 1; keep[k] = r
-    for r in table(sh.get('Data', []), 'Date'):
+    for r in read_table(book, 'Data', DATA_COLS):
         k = ('data', r['Date'], r['Time'], r['Usage (MB)'])
         here[k] += 1; keep[k] = r
     for k, n in here.items():
@@ -124,7 +119,7 @@ def find_call_log():
 LOGF = find_call_log()
 log = []
 if LOGF:
-    for r in table(read_xlsx(LOGF, {'Call-List'})['Call-List'], 'Date'):
+    for r in read_table(Book(LOGF, bools='bool'), 'Call-List', LOG_COLS, optional=('Person', 'Who')):
         d, w, l, p = r.get('Date'), r.get('When'), r.get('How Long'), r.get('Person') or r.get('Who')
         if not isinstance(d, (int, float)) or w is None or l is None: continue
         date = (EPOCH + dt.timedelta(days=d)).date()

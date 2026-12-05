@@ -4,7 +4,8 @@
     problems = check_public()      # [] when clean
 
 It looks at every file git would commit (tracked, plus new files that .gitignore doesn't hide) and flags:
-  - text that looks like a phone number, an email address or an IP address (in JSON strings, and in page/doc text)
+  - text that looks like a phone number (dashed, dotted, spaced or a bare 10/11-digit NANP number), an email address
+    or an IP address (IPv4 or IPv6), in JSON strings and in page/doc text
   - JSON keys that only raw exports carry (Spotify's ip_addr, Strava's polyline/description, "with", "number"...)
   - a private dataset (meta-log/data/privacy.json) showing up in plain form anywhere: in daily.json, its shards,
     summary.json, or a JSON file of its own (top-level "id", or named <id>.json)
@@ -20,6 +21,7 @@ A problem names the file, where in it, and what kind of thing it is. It never pr
 """
 import fnmatch
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -30,6 +32,46 @@ from .paths import ROOT, DATA, repo
 PHONE = re.compile(r'(?<![\d.])(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}(?![\d.])')
 EMAIL = re.compile(r'[\w.+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}')
 IPV4 = re.compile(r'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])')
+# IPv6 candidates (full, '::'-compressed, or IPv4-mapped); ipaddress then decides. Times like 12:30:45 are not valid IPv6.
+_IPV6_CAND = re.compile(r'(?<![\w:.])(?=[0-9A-Fa-f:.]*:[0-9A-Fa-f.]*:)[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?:\.\d{1,3}){0,3}(?![\w:])')
+# A bare US number with no separators: area code and exchange start 2-9 (NANP), optional leading 1 or +1.
+# Epoch seconds (1xxxxxxxxx) and 13-digit epoch ms don't fit; numbers inside words, ids or decimals are skipped.
+_PHONE_BARE = re.compile(r'(?<![\w.+\-])(?:\+?1)?[2-9]\d{2}[2-9]\d{6}(?![\w]|\.\d)')
+# Ten-digit constants that page scripts use for hashing and random numbers: 2^31 - 1, 2^31, 2^32 - 1, 2^32, FNV-1a offset.
+CODE_CONSTANTS = {'2147483647', '2147483648', '4294967295', '4294967296', '2166136261'}
+
+
+class _PhoneBare:
+    @staticmethod
+    def finditer(s):
+        for m in _PHONE_BARE.finditer(s):
+            if m.group(0) not in CODE_CONSTANTS:
+                yield m
+
+
+class _IPv6:
+    """Same finditer() shape as a regex, but only yields strings that are real IPv6 addresses.
+    Loopback (::1) and unspecified (::) say nothing about anyone and are skipped, and so is anything with fewer than
+    three groups (x[1::2], a::b), which in this repo is code, not an address."""
+    @staticmethod
+    def finditer(s):
+        if ':' not in s: return
+        for m in _IPV6_CAND.finditer(s):
+            v = m.group(0)
+            if len([g for g in re.split(r'[:.]', v) if g]) < 3: continue      # slices like x[1::2], a::b in code
+            if '::' not in v and v.count(':') != 7 and '.' not in v: continue
+            try:
+                ip = ipaddress.IPv6Address(v)
+            except ValueError:
+                continue
+            if ip.is_loopback or ip.is_unspecified: continue
+            yield m
+
+
+IPV6 = _IPv6()
+PHONE_BARE = _PhoneBare()
+PATTERNS = (('phone number', PHONE), ('phone number', PHONE_BARE), ('email address', EMAIL),
+            ('IP address', IPV4), ('IP address', IPV6))
 RAW_EXT = ('.sqlite', '.db', '.xlsx', '.xlsm', '.numbers', '.csv', '.pdf', '.zip')   # never committed, whatever .gitignore says
 SECRETS = [
     ('GitHub token', re.compile(r'\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{60,}')),
@@ -103,7 +145,7 @@ class Checker:
             self.out.append({'file': f, 'where': where, 'kind': kind, 'sha': digest(value)})
 
     def text(self, f, where, s):
-        for kind, rx in (('phone number', PHONE), ('email address', EMAIL), ('IP address', IPV4)):
+        for kind, rx in PATTERNS:
             for m in rx.finditer(s):
                 self.flag(f, kind, where, m.group(0))
         for kind, t, rx in self.terms:
@@ -127,7 +169,7 @@ class Checker:
                 self.out.append({'file': f, 'where': g['glob'], 'kind': 'never-commit path', 'sha': ''})
                 break
         name = os.path.splitext(f)[0]      # "555 0100.txt": the extension's dot would hide the number from PHONE
-        for kind, rx in (('phone number', PHONE), ('email address', EMAIL), ('IP address', IPV4)):
+        for kind, rx in PATTERNS:
             for m in rx.finditer(name):
                 self.flag(f, kind + ' in file name', 'path', m.group(0))
 

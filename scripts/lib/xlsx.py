@@ -109,12 +109,14 @@ class Book:
         return {(rn, cn): v for rn, d in self.rows(sheet, keep) for cn, v in d.items()
                 if not (isinstance(v, str) and not v.strip())}
 
-    def table(self, sheet, wanted, header='first', strict=True, keep_empty=True):
-        """Rows as dicts holding only the wanted column names.
+    def table(self, sheet, wanted, header='first', strict=True, keep_empty=True, optional=()):
+        """Rows as dicts holding only the wanted column names (plus any `optional` names the header row also has;
+        they are kept when present but never needed to find the header or to pass `strict`).
         header='first': the first row is the header (missing names exit when strict).
         header='find':  the header is the first row that holds every wanted name; rows above it are skipped.
         keep_empty=False drops rows whose wanted cells are all empty."""
         want = set(wanted)
+        names = want | set(optional)
         rows = self._part(sheet)
         cols, out = None, []
         for r in rows:
@@ -123,7 +125,7 @@ class Book:
                 heads = {}
                 for c in cells:
                     h = self.value(c) if c.get('t') in ('s', 'inlineStr', 'str') else None   # headers are text; nothing else is decoded
-                    if h is not None and str(h).strip() in want: heads[ref(c.get('r'))[1]] = str(h).strip()
+                    if h is not None and str(h).strip() in names: heads[ref(c.get('r'))[1]] = str(h).strip()
                 if header == 'first' or set(heads.values()) >= want:
                     cols = heads
                     missing = want - set(cols.values())
