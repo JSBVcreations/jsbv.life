@@ -70,6 +70,49 @@ def test_breath_log_skips_notes_and_other_exercises(sandbox):
     assert sum(m['sessions']) == 3
 
 
+def test_breath_log_late_night_counts_toward_the_day_before(sandbox):
+    """Jack, Dec 5 2026: a session from midnight to 4:59 AM means he was up late, so it belongs to the day before."""
+    p = write_csv(sandbox.dpath('export_results.csv'), [
+        ['Exercise', 'Date', 'Results'],
+        ['breathing_basics', '2025-15-01', '01:00'],                    # no time: stays on Jan 15
+        ['breathing_basics', '2025-15-01 00:00', '01:01'],              # midnight: Jan 14
+        ['breathing_basics', '2025-15-01 04:59', '01:02'],              # 4:59 AM: Jan 14
+        ['breathing_basics', '2025-15-01 05:00', '01:03'],              # 5 AM: Jan 15
+        ['breathing_basics', '2025-15-01 11:30 PM', '01:04'],           # 11:30 PM: Jan 15
+        ['breathing_basics', '2025-16-01 2:15 AM', '01:05'],            # 12-hour clock: Jan 15
+        ['breathing_basics', '2025-16-01 12:10 AM', '01:06'],           # 12:10 AM is just after midnight: Jan 15
+        ['breathing_basics', '2025-01-03T03:00:00', '01:07'],           # Mar 1 3 AM: Feb 28 (month boundary)
+        ['breathing_basics', '2025-01-01 01:00', '01:08'],              # Jan 1 1 AM: Dec 31 2024 (year boundary)
+        ['breathing_basics', '2025-20-01T07:30:00Z', '01:09'],          # 7:30 UTC = 2:30 AM in New York: Jan 19
+        ['breathing_basics', '2025-20-01T10:30:00+00:00', '01:10'],     # 10:30 UTC = 5:30 AM in New York: Jan 20
+        ['breathing_basics', '2025-21-01 25:00', '01:11'],              # unreadable time: skipped, never guessed
+    ])
+    r = sandbox.run('build_breath_log.py', p)
+    b = sandbox.read_json('meta-log/data/breath.json')
+    m = {x['id']: x['v'] for x in b['metrics']}
+    assert b['start'] == '2024-01-01'                                 # the Jan 1 1 AM session reaches back into 2024
+    day = lambda y, mo, d: (dt.date(y, mo, d) - dt.date(2024, 1, 1)).days
+    best = {day(2024, 12, 31): 68, day(2025, 1, 14): 62, day(2025, 1, 15): 66,     # longest hold = which rows landed there
+            day(2025, 2, 28): 67, day(2025, 1, 19): 69, day(2025, 1, 20): 70}
+    assert {i: v for i, v in enumerate(m['best_hold']) if v is not None} == best
+    assert m['sessions'][day(2025, 1, 15)] == 5 and m['sessions'][day(2025, 1, 14)] == 2
+    assert m['minutes'][day(2025, 1, 15)] == round((60 + 63 + 64 + 65 + 66) / 60, 1)
+    assert sum(m['sessions']) == 11
+    assert '7 late-night moved' in r.stdout
+
+
+def test_breath_log_time_column(sandbox):
+    p = write_csv(sandbox.dpath('export_results.csv'), [
+        ['Exercise', 'Date', 'Time', 'Results'],
+        ['breathing_basics', '2025-15-01', '03:40', '01:30'],           # Jan 14
+        ['breathing_basics', '2025-15-01', '21:00', '01:30'],           # Jan 15
+        ['breathing_basics', '2025-15-01', '', '01:30'],                # no time: Jan 15
+    ])
+    sandbox.run('build_breath_log.py', p)
+    m = {x['id']: x['v'] for x in sandbox.read_json('meta-log/data/breath.json')['metrics']}
+    assert m['sessions'][13] == 1 and m['sessions'][14] == 2
+
+
 def test_breath_log_missing_column(sandbox):
     p = write_csv(sandbox.dpath('x.csv'), [['Exercise', 'Date'], ['breathing_basics', '2025-01-01']])
     r = sandbox.run('build_breath_log.py', p, check=False)
