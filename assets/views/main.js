@@ -1,9 +1,11 @@
 /* The home page shell: picks the view from the hash, loads its data and its module on first use, and runs the private-data panel.
    Each view module exports render(sub) and may export subTitle() (a prefix for the browser tab) and available (false hides it). */
 import { $, el, loadJSON } from '../core.js';
-import { loadData, PRIV, DS, store, openBox, b64d, b64e } from './state.js';
+import { loadData, loadBreakdowns, loadBox, PRIV, DS, store, openBox, b64d, b64e } from './state.js';
 
 // view → [module, export to call, data it needs: 'summary' (Home), 'full' (daily.json and the rest) or null (none)]
+// Views in DIMS also draw the per-dataset breakdowns (genre, time of day, ...), which the others never fetch.
+const DIMS = new Set(['experiments', 'explore']);
 const VIEWS = {
   now: ['./now.js', 'render', 'full'],
   report: ['./report.js', 'render', 'summary'],
@@ -36,7 +38,7 @@ async function route() {
   preload(path);
   if (v === 'report') for (const u of REPORT_JSON) loadJSON(u, { optional: true });   // the hero and season panels ask for these one after another
   try {
-    if (need) await loadData(need === 'full');
+    if (need) await (DIMS.has(v) ? loadBreakdowns() : loadData(need === 'full'));
     mod = await import(path);
   } catch (e) {
     const msg = el('div', { className: 'err', text: 'Could not load the data files (' + e.message + '). Run `python3 scripts/build_meta_log.py`, and preview over http://localhost, not file://.' });
@@ -68,8 +70,8 @@ async function route() {
 let privWired = false;
 function privPanel() {
   if (privWired) return; privWired = true;
-  const can = PRIV.box && window.crypto && crypto.subtle;
-  if (!can) { $('#priv-form').hidden = true; $('#priv-state').textContent = PRIV.box ? 'This browser can\'t check the passphrase here (it needs https or localhost).' : 'No sealed file (meta-log/data/private.enc.json) to check the passphrase against.'; return; }
+  const can = window.crypto && crypto.subtle;
+  if (!can) { $('#priv-form').hidden = true; $('#priv-state').textContent = 'This browser can\'t check the passphrase here (it needs https or localhost).'; return; }
   const names = PRIV.ids.map((id) => DS[id] ? DS[id].name : id);
   if (PRIV.open) { const nav = document.querySelector('nav.site.primary');
     if (nav && !nav.querySelector('.priv-on')) nav.append(el('a', { className: 'priv-on', href: '#data', title: 'Data unlocked on this browser', text: '●' }));
@@ -78,6 +80,7 @@ function privPanel() {
   $('#priv-lock').onclick = () => { store.clear(); location.hash = '#now'; location.reload(); };
   $('#priv-form').onsubmit = async (ev) => {
     ev.preventDefault(); const msg = $('#priv-msg'); msg.textContent = 'Checking…';
+    if (!await loadBox()) { msg.textContent = 'No sealed file (meta-log/data/private.enc.json) to check the passphrase against.'; return; }
     try {
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode($('#priv-pass').value.trim()), 'PBKDF2', false, ['deriveKey']);
       const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(PRIV.box.salt), iterations: PRIV.box.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);

@@ -65,7 +65,7 @@ assets/site.js             shared nav, breadcrumbs, page tabs (classic script, w
 assets/theme.css           shared look, colour tokens, per-page accents
 assets/views/              main.js (router), state.js (shared data + helpers), one module per view
 <page>/index.html          one page = one file, inline CSS + a module script; reads <page>/data/*.json
-meta-log/data/             daily.json (every dataset by day; Python builders read it), days/<id>.json + days/index.json
+meta-log/data/             daily.json (every dataset by day; Python builders read it), days/<id>.json (+ <id>.dims.json) + days/index.json
                            (what pages load, version-hashed), summary.json (last 60 days, for the Dashboard), seasons.json,
                            manifest.json, source JSON, life.json, manual.json, privacy.json, private.enc.json (sealed)
 step-song/data/            meta.json, tracks.json (loaded with the Day tab), plays-YYYY.json, hourly.json, ...
@@ -102,7 +102,8 @@ cards, BODY//MAP → claude-ready copy + `jsbv data/jsbv.sqlite` → manifest �
   snapshots:{photos, lightroom}}`. Day index i = days since 2015-01-01; a dataset's value for day i is `v[i - offset]`.
   Dataset ids: move, exercise, body, music, trail, photos, lightroom, watch, calls, phone, breath, water, writing, lifting, fortnite, astro
   (+ private: smoking, fitness_body; + moon, computed in the browser). Pages read each dataset from `days/<id>.json?v=<hash>`
-  (`days/index.json`: `{generated, start, snapshots, datasets:[{id, v}]}`), the same objects as in daily.json.
+  (`days/index.json`: `{generated, start, snapshots, datasets:[{id, v, dv?}]}`), the same objects as in daily.json except
+  `dims: []`: breakdowns sit in `days/<id>.dims.json?v=<dv>`, loaded only by the Explorer, the Lab (`loadBreakdowns()`) and WORD//COUNT.
 - **seasons.json**: `{year, through, seasons:[{id, name, start, end, through, partial, days, stats:[{id:"ds.metric", label,
   unit, agg, mean, median, sd, max, max_date, total?}], music:{hours, plays, artists[[name,h]], tracks[[t,artist,n]],
   genres[[name,color,%]]}, watch:{movies, shows, new_shows, movie_list, show_list, best}, hikes?}]}`. Seasons are

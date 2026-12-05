@@ -360,10 +360,11 @@ refs = {w[1] for w in meta['earworms']} | {t for tr in trips if tr.get('hours') 
 meta['trackRefs'] = {str(t): tracks[t] for t in sorted(refs)}
 dump('meta.json', meta)
 dump('tracks.json', tracks)
+def whole(x): return int(x) if x == int(x) else x     # 0 instead of 0.0: most hours are empty, and the page reads both the same
 dump('hourly.json', {
     'steps': [int(round(v)) for row in steps for v in row],
-    'flights': [round(v, 1) for row in flights for v in row],
-    'miles': [round(v, 2) for row in dist for v in row],
+    'flights': [whole(round(v, 1)) for row in flights for v in row],
+    'miles': [whole(round(v, 2)) for row in dist for v in row],
     'listen': [int(round(v)) for row in listen for v in row],
 })
 for y, arr in by_year.items():
