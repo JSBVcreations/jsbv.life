@@ -27,8 +27,10 @@
  * @property {Record<string, Record<string, (number | null)[]>>} v
  */
 
-/** Text the Data view shows for a dataset, and which metrics the Lab correlates by default.
- * @typedef {{ blurb?: string, corr?: string[] }} DatasetSite
+/** Text the Data view shows for a dataset, and which metrics the Lab correlates by default. A sealed private dataset
+ * (build_fitness.py fitness_body, build_smoking_log.py) brings its own dashboard tile as group: [label, colour, metric ids],
+ * so nothing about it is written into the public page.
+ * @typedef {{ blurb?: string, corr?: string[], group?: [string, string, string[]] }} DatasetSite
  */
 
 /** One day dataset as build_daily_web.py writes it to meta-log/data/days/<id>.json (and summary.json, cut to 60 days).
@@ -37,7 +39,7 @@
  * @property {string} id
  * @property {string} name
  * @property {string} source
- * @property {'day'} grain
+ * @property {'day' | 'month'} grain   'month': one value per month (offset and n still count days)
  * @property {number} offset           first day index
  * @property {number} n                days in every metric's v
  * @property {Metric[]} metrics
@@ -51,16 +53,58 @@
  * @typedef {Dataset & { from: number, end: number, hidden?: Metric[] }} LoadedDataset
  */
 
-/** A count of the photo library or the Lightroom catalogue on one date (photo-library tracker; build_meta_log.py snapshots).
- * Every field but date is a number; Lightroom rows also carry catalog_saved (a date string).
- * @typedef {{ date: string, [field: string]: number | string }} Snapshot
+/** A count of the photo library on one date (photo-library tracker, via build_meta_log.py snapshots). Counts only.
+ * @typedef {object} PhotoSnapshot
+ * @property {string} date
+ * @property {number} total
+ * @property {number} gb
+ * @property {number} sorted
+ * @property {number} bucket
+ * @property {number} unfiled
+ * @property {number} added
+ * @property {number} removed
+ * @property {number} newly_sorted
+ * @property {number} camera_photo
+ * @property {number} camera_video
+ * @property {number} screenshot
+ * @property {number} screen_rec
+ * @property {number} saved_photo
+ * @property {number} saved_video
+ * @property {number} import_photo
+ * @property {number} import_video
+ * @property {number} other
  */
+/** The Lightroom catalogue on one date (same source). disk_* and uncataloged* appear only on later rows.
+ * @typedef {object} LightroomSnapshot
+ * @property {string} date
+ * @property {string} catalog_saved
+ * @property {number} total
+ * @property {number} added
+ * @property {number} removed
+ * @property {number} edited
+ * @property {number} flagged
+ * @property {number} rejected
+ * @property {number} unrated
+ * @property {number} low
+ * @property {number} mid
+ * @property {number} high
+ * @property {number} newly_reviewed
+ * @property {number} in_collection
+ * @property {number} classic_only
+ * @property {number} cloud_linked
+ * @property {number} missing
+ * @property {number} [disk_files]
+ * @property {number} [disk_gb]
+ * @property {number} [uncataloged]
+ * @property {number} [uncataloged_gb]
+ */
+/** @typedef {{ photos?: PhotoSnapshot[], lightroom?: LightroomSnapshot[] }} Snapshots */
 
 /** meta-log/data/days/index.json (build_daily_web.py): which dataset files to fetch, each with its content hash.
  * @typedef {object} DaysIndex
  * @property {string} generated
  * @property {string} start            '2015-01-01', day index 0
- * @property {Record<string, Snapshot[]>} snapshots
+ * @property {Snapshots} snapshots
  * @property {{ id: string, v: string }[]} datasets
  */
 
@@ -68,7 +112,7 @@
  * @typedef {object} Daily
  * @property {string} generated
  * @property {string} start
- * @property {Record<string, Snapshot[]>} [snapshots]
+ * @property {Snapshots} [snapshots]
  * @property {Dataset[]} datasets
  */
 

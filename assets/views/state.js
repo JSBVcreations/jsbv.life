@@ -51,9 +51,10 @@ export const PRIV = { box: null, ids: [], key: null, open: false };   // open: t
 /** A colour swatch. @param {string} c */
 export const sw = (c) => el('i', { className: 'sw', style: `background:${c};box-shadow:0 0 8px ${c}` });
 export const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-/** A row of links; a function in place of the URL makes a button. @param {[string | (() => void), string][]} items */
-export const linkRow = (items) => el('div', { className: 'links' }, items.map(([to, label]) => typeof to === 'function'
+/** A row of links, [url or click handler, label] each; a function in place of the URL makes a button. */
+export const linkRow = (/** @type {Array<[string | (() => unknown), string] | Array<string | (() => unknown)>>} */ items) => el('div', { className: 'links' }, items.map(([to, label]) => typeof to === 'function'
   ? el('button', { type: 'button', text: label + ' ▶', onclick: to }) : el('a', { href: to, text: label + ' ▶' })));
+/** @type {Record<string, string>} */
 export const DS_C = { move: '#3ff0ff', exercise: '#00e59b', body: '#ff4d6d', music: '#ff3fb4', photos: '#ffd84a', lightroom: '#ffb347', watch: '#4ea8ff', calls: '#ff8a3d', phone: '#3ff0ff', breath: '#4fe0c0', fortnite: '#c77dff', trail: '#b6ff5c', astro: '#c7a6ff', moon: '#e3e8f4' };
 
 // ---------------------------------------------------------------- chart tooltip (one for every view on this page)

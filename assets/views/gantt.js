@@ -6,12 +6,11 @@ import { DATA_A, DATA_B, DS_C, LIFE, MO, YR, daily, eTipAt, eTipOff, today } fro
 /** @typedef {import('../types.js').LoadedDataset} LoadedDataset */
 /** @type {{ range: 'all' | 'y3' | 'ty', mode: 'heat' | 'bars', life: boolean, on: Set<string> | null, [k: string]: unknown }} */
 const GV = { range: 'all', mode: 'heat', life: true, on: null };
-/** @type {Record<string, string>} */ const DS_COL = DS_C;
 function renderGantt() {
   const sets = daily.datasets.filter((d) => d.metrics.length && d.id !== 'astro' && d.id !== 'moon');   // the sky has a value every day: not activity
   const on = GV.on ||= new Set(sets.map((d) => d.id));
   /** @param {LoadedDataset} d */
-  const col = (d) => DS_COL[d.id] || d.metrics[0].color || '#9b7bff';
+  const col = (d) => DS_C[d.id] || d.metrics[0].color || '#9b7bff';
   const end = Math.max(DATA_B, today), R = /** @type {Record<string, [number, number]>} */ ({ all: [DATA_A, end], y3: [Math.max(DATA_A, dayIndex(`${YR[end] - 2}-01-01`)), end], ty: [dayIndex(`${YR[end]}-01-01`), end] })[GV.range];
   /** @param {string} host @param {[unknown, string][]} opts @param {string} key */
   const seg = (host, opts, key) => $(host).replaceChildren(...opts.map(([v, label]) => el('button', { type: 'button', text: label, 'aria-pressed': String(GV[key] === v), onclick: () => { GV[key] = v; renderGantt(); } })));
