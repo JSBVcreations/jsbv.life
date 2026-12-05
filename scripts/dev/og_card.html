@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Share-card template for scripts/dev/og_cards.py: 1200x630, read from the query string
+     (t = title, d = description, a = accent, c = chips, comma-separated). Not linked from the site. -->
+<html lang="en">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Monoton&family=Chakra+Petch:wght@500;600&family=JetBrains+Mono:wght@600&display=block">
+<style>
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #07060f; }
+body { position: relative; font-family: 'Chakra Petch', sans-serif; color: #dcd8ff;
+  background: radial-gradient(ellipse 900px 260px at 50% -40px, #241d4d 0%, rgba(36,29,77,0) 70%), #07060f; }
+body::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.wrap { position: absolute; left: 90px; top: 92px; right: 330px; }
+.site { font: 600 22px 'JetBrains Mono', monospace; letter-spacing: .32em; color: #8a84b8; }
+.site b { color: var(--a); font-weight: 600; }
+h1 { margin: 26px 0 0; font: 400 var(--fs, 92px)/1.05 'Monoton', cursive; color: #fff; white-space: nowrap;
+  text-shadow: 0 0 6px var(--a), 0 0 22px var(--a), 0 0 44px var(--a); }
+p { margin: 34px 0 0; font-size: 32px; line-height: 1.5; color: #8a84b8; font-weight: 500; }
+.chips { display: flex; gap: 18px; margin-top: 36px; }
+.chips span { border: 2px solid #1f1a3d; padding: 12px 18px; font: 600 22px 'JetBrains Mono', monospace;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--a); }
+.bars { position: absolute; right: 70px; bottom: 0; display: flex; gap: 10px; align-items: flex-end; }
+.bars i { display: block; width: 26px; background: repeating-linear-gradient(0deg, var(--a) 0 3px, transparent 3px 5px); opacity: .9; }
+</style>
+<body>
+<div class="wrap">
+  <div class="site">JSBV<b>.</b>LIFE</div>
+  <h1 id="t"></h1>
+  <p id="d"></p>
+  <div class="chips" id="c"></div>
+</div>
+<div class="bars" id="b"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const a = q.get('a') || '#3ff0ff';
+document.body.style.setProperty('--a', a);
+const t = q.get('t') || 'JSBV.LIFE';
+const h = document.getElementById('t');
+h.textContent = t;
+document.getElementById('d').textContent = q.get('d') || '';
+for (const c of (q.get('c') || '').split(',').filter(Boolean)) {
+  const s = document.createElement('span'); s.textContent = c; document.getElementById('c').append(s);
+}
+// Fixed bar silhouette (same on every card), so cards differ only by text and colour.
+for (const v of [.18, .34, .26, .5, .42, .62, .78, .55, .4]) {
+  const i = document.createElement('i'); i.style.height = Math.round(v * 330) + 'px'; document.getElementById('b').append(i);
+}
+document.fonts.ready.then(() => {
+  // Shrink the title until it fits beside the bars.
+  let fs = 92;
+  while (h.scrollWidth > 1200 - 90 - 70 && fs > 40) { fs -= 4; h.style.setProperty('--fs', fs + 'px'); }
+  document.title = 'ready';
+});
+</script>

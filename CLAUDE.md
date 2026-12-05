@@ -93,7 +93,7 @@ Jack's personal data site: a decade of steps, music, photos and trail logs, plus
   - `data-off="1"` means no data and hides the tab.
   - API: `SiteTabs.start()`, `SiteTabs.show(k)`, `SiteTabs.refresh()`.
   - Charts draw only when visible and redraw on the `tabchange` event.
-- **New page:** add the favicon, theme-color and OG block after `<title>`, plus theme.css, site.js and a module script on core.js, tabs if it runs past about 2 screens,
+- **New page:** add a row to `scripts/dev/seo.py` and run it with `--cards` (head block, share card, sitemap), plus theme.css, site.js and a module script on core.js, tabs if it runs past about 2 screens,
   and a card or jump link in `renderTrails()`, `renderProjects()` or `renderTools()`. A new day tracker also gets a row in `UMB` in `assets/views/now.js`.
 - **New dataset (SQL-first, Jack's rule since Nov 23 2026):** the builder in `scripts/` (stdlib only) reads the raw export
   and writes its own store tables with `lib/store.py` `put_table`, tagging every column `public`, `sealed` or `private`; it
