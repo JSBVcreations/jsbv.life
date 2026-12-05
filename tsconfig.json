@@ -11,6 +11,6 @@
     "types": [],
     "skipLibCheck": true
   },
-  "include": ["assets/*.js", "assets/views/*.js", "trail/at.js"],
+  "include": ["assets/globals.d.ts", "assets/*.js", "assets/views/*.js", "trail/at.js"],
   "exclude": ["assets/site.js"]
 }
