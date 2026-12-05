@@ -207,44 +207,59 @@
  *   finish: (string | null)[], minutes: (number | null)[], music: (string | null)[], src: string[] }} v
  */
 
-/** One title in meta-log/data/watch-titles.json (build_watch.py).
+/** One title in meta-log/data/watch-titles.json (build_watch_log.py; who Jack watched with is never read).
  * @typedef {object} WatchTitle
- * @property {string} id
  * @property {string} t                title
- * @property {string} type             'movie' | 'show' …
- * @property {number} [year]
- * @property {string[]} [genre]
- * @property {string} first            first day watched
- * @property {string} last
- * @property {number} n                times watched
+ * @property {'movie' | 'tv'} type
  * @property {number} min              minutes watched
- * @property {number[]} [days]         day indexes watched
- * @property {number} [imdb]
- * @property {number} [rt]
- * @property {number} [sit]
- * @property {string} [poster]
+ * @property {number} n                times logged (episodes for a show)
+ * @property {number} sit              sittings
+ * @property {string} first            first day watched, 'YYYY-MM-DD'
+ * @property {string} last
+ * @property {number[]} [days]         days with a sitting, as offsets from first (only when more than one)
+ * @property {number} [year]
+ * @property {number} [rt]             runtime, minutes
+ * @property {string[]} [genre]
  * @property {string} [dir]
- * @property {number} [rating]
+ * @property {number} [imdb]           IMDb rating
+ * @property {string} [id]             IMDb id, tt…
+ * @property {string} [poster]         https URL (TMDB or OMDb)
+ * @property {number} [rating]         Jack's own rating
  * @property {string} [tier]
+ * @property {true} [rewatch]
+ * @property {true} [theater]
+ * @property {ScoredTitle} [sc]        attached in the browser by assets/views/movies.js, never in the file
  */
 /** @typedef {{ through: string, titles: WatchTitle[] }} WatchTitles */
 
-/** meta-log/data/watch-scores.json (build_scorecard.py): Screening Scorecard scores, notes published at Jack's request.
- * @typedef {object} ScoredTitle
- * @property {string} id
- * @property {string} t
- * @property {string} type
- * @property {number} [year]
- * @property {number} final
- * @property {number} stars
- * @property {string} [verdict]
- * @property {string} [sgenre]
- * @property {Record<string, number>} q       quadrant scores
- * @property {Record<string, number>} s       category scores
- * @property {number[][]} items
- * @property {Record<string, string>} [notes]
+/** A Scorecard v3 row as the file packs it: [index into WatchScores.rows, value, index into WatchScores.descs].
+ * @typedef {[number, number, number]} PackedItem
  */
-/** @typedef {{ pulled: string, quads: string[], cats: { k: string, name: string, quad: string, bands: string[] }[], rows: string[][], descs: string[], titles: ScoredTitle[] }} WatchScores */
+/** The same row once movies.js has unpacked it.
+ * @typedef {{ k: string, name: string, quad: string, group: string, v: number, desc: string }} ScoreItem
+ */
+/** One scored title in meta-log/data/watch-scores.json (build_scorecard.py). Notes are published in full at Jack's request.
+ * @typedef {object} ScoredTitle
+ * @property {string} t
+ * @property {'movie' | 'tv'} type
+ * @property {number | null} [year]
+ * @property {string | null} [sgenre]
+ * @property {string} [sgenre2]
+ * @property {Record<string, number | null>} q    quadrant scores (story, movie, critical, personal), 0–100
+ * @property {Record<string, number>} s           category scores, 1–10
+ * @property {number | null} final
+ * @property {number | null} stars
+ * @property {string} [id]
+ * @property {string} [verdict]
+ * @property {number} [prop]                      propaganda meter, 0–10
+ * @property {string} [prop_by]
+ * @property {Record<string, string>} [notes]
+ * @property {{ name: string, v: number | null, note: string }[]} [custom]
+ * @property {{ name: string, note: string }[]} [guys]
+ * @property {PackedItem[] | ScoreItem[]} [items]
+ * @property {string[]} [badges]
+ */
+/** @typedef {{ pulled: string, quads: string[], cats: { k: string, name: string, quad: string, bands: string[] }[], rows: [string, string, string, string][], descs: string[], titles: ScoredTitle[] }} WatchScores */
 
 /** games/data/fortnite.json (build_fortnite.py; only "Past Seasons" stats). Future seasons carry nulls.
  * @typedef {object} FortniteSeason
@@ -269,11 +284,12 @@
  * @typedef {{ phase: string, note: string, target_units: number | null, target_miles: number | null, pack_lb: number | null }} WeekPlan
  */
 /** One training week in pct-training/data/training.json (build_pct_training.py): the plan's target and what was hiked (Strava).
+ * alt is plan-adjusted.json's target for the week; proj the "Projected" plan the build computes from the last 14 days.
  * @typedef {WeekPlan & {
  *   week: number, start: string, end: string,
  *   miles: number, hours: number, gain_ft: number, hikes: number, active_days: number, max_pack_lb: number | null,
  *   alt?: WeekPlan,
- *   proj?: WeekPlan   the "Projected" plan, computed by the build from the last 14 days
+ *   proj?: WeekPlan
  * }} TrainingWeek
  */
 
