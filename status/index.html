@@ -47,6 +47,7 @@
 th, td { text-align: left; }
 th button { all: unset; cursor: pointer; }
 th button:hover, th button[aria-sort] { color: var(--hot); }
+@media (pointer: coarse) { th button, .who a { display: inline-block; padding-block: 3px; min-height: 24px; box-sizing: border-box; } }
 td.steps { white-space: normal; min-width: 220px; color: var(--ink); }
 td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--kc); }
 td a { color: var(--step); }
