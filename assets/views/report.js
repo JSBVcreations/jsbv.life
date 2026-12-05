@@ -32,7 +32,7 @@ function slideOf(g, k) {
   const got = vals.filter((v) => v != null), mx = Math.max(1e-9, ...got), lo = L.agg === 'mean' && got.length ? Math.min(...got) * 0.9 : 0;
   const sp = svg('svg', { viewBox: `0 0 ${vals.length * 10} 40`, preserveAspectRatio: 'none', role: 'img', 'aria-label': `${m.name}, last 30 days by day` });
   vals.forEach((v, i) => { if (v == null) return; const h = Math.max(1.5, ((v - lo) / (mx - lo || 1)) * 38); sp.append(svg('rect', { x: i * 10 + 1, y: 40 - h, width: 8, height: h, fill: g.color, opacity: i >= vals.length - 7 ? 1 : 0.32 })); });
-  const body = el('button', { type: 'button', className: 'tile-body', 'aria-label': `${g.name}: ${m.name}. Chart it in the explorer.`, onclick: () => openInExplorer([[dsId, mId, null, [], false]], Math.max(ds.from, yearStart(e)), e) },
+  const body = el('button', { type: 'button', className: 'tile-body', title: 'Chart it in the explorer', onclick: () => openInExplorer([[dsId, mId, null, [], false]], Math.max(ds.from, yearStart(e)), e) },
     [el('div', { className: 'mname', text: m.name }), el('div', { className: 'two' }, [col(7, 'Last 7 days'), col(30, 'Last 30 days')]), sp]);
   const age = today - e;
   return { body, foot: el('span', { className: age > 21 ? 'stale' : '', text: `${ds.name} · through ${dateLabel(e)}${age > 21 ? ` · ${age} days old` : ''}` }) };

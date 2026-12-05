@@ -97,6 +97,7 @@ input[type="date"] { font: 600 var(--s-0) var(--f-data); color: var(--ink); padd
 .card { padding: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .card h3 { margin: 0; font-size: var(--s-0); letter-spacing: 0.2em; text-transform: uppercase; }
 .rows { display: grid; gap: 4px; font-family: var(--f-data); font-size: var(--s-0); }
+.row.click { min-height: 24px; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; }
 .row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .v { color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -156,9 +157,9 @@ footer { font-family: var(--f-ui); }
       <div class="day-title" id="h-day"><small id="day-dow">—</small><span id="day-date">—</span></div>
       <div class="nav">
         <div class="seg scale-seg" role="group" aria-label="Chart scale"><button type="button" id="sc-lin-day" data-scale="lin" aria-pressed="true">Linear</button><button type="button" id="sc-log-day" data-scale="log" aria-pressed="false">Log</button></div>
-        <button type="button" class="btn" id="prev" aria-label="Previous day">◀ Prev</button>
+        <button type="button" class="btn" id="prev" aria-label="Prev: previous day">◀ Prev</button>
         <input type="date" id="jump" aria-label="Jump to date">
-        <button type="button" class="btn" id="next" aria-label="Next day">Next ▶</button>
+        <button type="button" class="btn" id="next" aria-label="Next: next day">Next ▶</button>
       </div>
     </div>
     <div class="readout" id="day-stats"></div>

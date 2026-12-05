@@ -51,7 +51,8 @@ tr.pick:hover td, tr.pick.on td { background: rgba(255,179,71,0.06); }
 tr.pick.on td:first-child { box-shadow: inset 2px 0 0 var(--climb); }
 tr.ses { cursor: pointer; }
 tr.ses:hover td { background: rgba(255,179,71,0.05); }
-tr.ses[aria-expanded="true"] td { color: var(--hot); }
+tr.ses.open td { color: var(--hot); }
+.ses-b { all: unset; cursor: pointer; }
 tr.det td { background: var(--well); padding: 8px 12px; text-align: left; white-space: normal; }
 .sets { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; }
 .sets b { color: var(--ink); font-weight: 600; }
@@ -307,8 +308,8 @@ import { $, el, svg, DAY, epochDay, MON, dateLabel, fmtInt, fmt1, C, tipAt, tipO
     host.replaceChildren(S);
     const body = [];
     for (const s of [...ss].reverse()) {
-      const open = SV.open === s, tr = el('tr', { className: 'ses', id: 'ses-' + s.d + s.s, 'aria-expanded': String(open), tabindex: '0', onclick: () => { SV.open = open ? null : s; drawSessions(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); SV.open = open ? null : s; drawSessions(); } } }, [
-        el('td', { className: 'l' }, [el('span', { className: 'src', style: `--sc:${SC[s.s]}` }), el('b', { text: dateLabel(s.d) })]), el('td', { className: 'l', text: sname(s.s) }),
+      const open = SV.open === s, tr = el('tr', { className: 'ses' + (open ? ' open' : ''), id: 'ses-' + s.d + s.s, onclick: () => { SV.open = open ? null : s; drawSessions(); document.querySelector(`#ses-${s.d}${s.s} .ses-b`)?.focus(); } }, [
+        el('td', { className: 'l' }, [el('span', { className: 'src', style: `--sc:${SC[s.s]}` }), el('button', { type: 'button', className: 'ses-b', 'aria-expanded': String(open), title: open ? 'Hide sets' : 'Show sets' }, [el('b', { text: dateLabel(s.d) })])]), el('td', { className: 'l', text: sname(s.s) }),
         el('td', { className: 'l w', text: s.x.map((x) => exName(x[0])).join(', ') }), el('td', { text: String(s.sets) }), el('td', { text: fmtInt(s.reps) }), el('td', {}, [el('b', { text: fmtInt(s.vol) })]), el('td', { text: s.min ? Math.round(s.min) + ' min' : '—' })]);
       body.push(tr);
       if (open) body.push(el('tr', { className: 'det' }, el('td', { colSpan: 7 }, el('div', { className: 'sets' }, s.x.flatMap(setLine)))));

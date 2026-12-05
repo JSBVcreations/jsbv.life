@@ -222,7 +222,7 @@ footer { font-family: var(--f-ui); }
     </div>
     <div class="readout" id="pre-stats"></div>
     <div class="legend" id="cal-legend"></div>
-    <div class="cal-scroll"><div class="cal" id="cal-grid" role="table" aria-label="Training calendar by week"></div></div>
+    <div class="cal-scroll"><div class="cal" id="cal-grid" role="group" aria-label="Training calendar by week"></div></div>
     <p class="note" id="cal-note"></p>
   </section>
 
@@ -798,7 +798,7 @@ import { splitPhases, phaseStats, renderReadout, renderLadder, renderTable, atDa
       ['Pace, with a pack', mmss(a.pL), mmss(b.pL), dPace(a.pL, b.pL)],
       ['Pace, every walk', mmss(a.pAll), mmss(b.pAll), dPace(a.pAll, b.pAll)],
     ];
-    const tbl = el('table', { className: 'vs-t' }, [el('thead', {}, [el('tr', {}, [el('th', { text: '' }), el('th', { className: 'prev', text: `PHASE ${prev.n}` }), el('th', { className: 'cur', text: `PHASE ${cur.n}` }), el('th', { text: 'CHANGE' })])]),
+    const tbl = el('table', { className: 'vs-t' }, [el('thead', {}, [el('tr', {}, [el('th', {}, [el('span', { className: 'sr-only', text: 'Measure' })]), el('th', { className: 'prev', text: `PHASE ${prev.n}` }), el('th', { className: 'cur', text: `PHASE ${cur.n}` }), el('th', { text: 'CHANGE' })])]),
       el('tbody', {}, rows.map(([k, x, y, [c, cl]]) => el('tr', {}, [el('td', { text: k }), el('td', { text: String(x) }), el('td', { className: 'cur', text: String(y) }), el('td', { className: cl, text: c })])))]);
     // pace vs pack: one dot per walk (steep walks left out), faster at the top
     const pts = [...Wp.map((w) => [w, C.step || '#3ff0ff', prev.n]), ...Wc.map((w) => [w, C.trail || '#b6ff5c', cur.n])].filter(([w]) => !w.steep);

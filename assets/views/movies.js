@@ -41,7 +41,7 @@ function titleCard(t) {
       return el('span', { title: `${Q}: ${v == null ? 'skipped' : Math.round(v)}` }, [{ Story: 'Story', Movie: 'Movie', Critical: 'Crit.', Personal: 'Pers.' }[Q] + ' ' + (v == null ? '–' : Math.round(v)), i]); })));
     if (t.sc.prop) kids.push(el('small', { className: 'prop', text: `Propaganda ${t.sc.prop}/10${t.sc.prop_by ? ': ' + t.sc.prop_by : ''}`, title: t.sc.prop_by || '' }));
   }
-  return el('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', 'aria-label': `${t.t}: open report card`, onclick: () => openCard(t) }, kids);
+  return el('button', { type: 'button', className: 'title', 'aria-haspopup': 'dialog', title: 'Open report card', onclick: () => openCard(t) }, kids);
 }
 function openCard(t) {
   const r = t.sc, dlg = $('#rc'), qcol = (Q) => QC[Q.toLowerCase()], kids = [];
@@ -182,8 +182,8 @@ function drawMap() {
     const b = el('button', { type: 'button', className: 'w-dot', 'aria-label': `${t.t}: open report card`, onclick: () => openCard(t),
       onmousemove: (ev) => eTipAt(ev, `<b>${t.t}</b>${t.year ? ' (' + t.year + ')' : ''}<br>${t.sc.verdict || ''}<br>craft ${Math.round(p.x)} · personal ${Math.round(p.y)} · final ${Math.round(t.sc.final)}`), onmouseleave: eTipOff });
     b.style.left = p.px + 'px'; b.style.top = p.py + 'px'; b.style.setProperty('--d', d + 'px'); b.style.setProperty('--vc', c); b.style.setProperty('--vg', c + '55');
-    if (t.poster) b.append(el('img', { src: t.poster, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onerror: (e) => e.target.replaceWith(document.createTextNode(t.t.slice(0, 3))) }));
-    else b.textContent = t.t.slice(0, 3);
+    if (t.poster) b.append(el('img', { src: t.poster, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onerror: (e) => { b.dataset.ab = t.t.slice(0, 3); e.target.remove(); } }));
+    else b.dataset.ab = t.t.slice(0, 3);   // drawn by CSS (::before), so the button's name stays the full title
     return b; });
   host.style.height = H + 'px'; host.replaceChildren(S, ...dots);
   $('#w-map-note').textContent = `${rows.length} titles scored on Personal plus at least one other quadrant · split at ${m}`;
@@ -197,7 +197,7 @@ function drawProp() {
   const rows = WT.titles.filter((t) => t.sc && t.sc.prop != null).sort((a, b) => b.sc.prop - a.sc.prop || a.t.localeCompare(b.t));
   const row = (t) => { const pc = el('div', { className: 'pc' }); if (t.poster) pc.append(el('img', { src: t.poster, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', onerror: (e) => e.target.remove() }));
     const meter = el('div', { className: 'pb-m', title: `${t.sc.prop}/10` }, [...Array.from({ length: 10 }, (_, k) => el('i', { className: k < t.sc.prop ? 'on' : '' })), el('em', { text: String(t.sc.prop) })]);
-    return el('button', { type: 'button', className: 'pb-row', 'aria-label': `${t.t}: propaganda ${t.sc.prop} of 10, open report card`, onclick: () => openCard(t) },
+    return el('button', { type: 'button', className: 'pb-row', title: 'Open report card', onclick: () => openCard(t) },
       [pc, el('div', {}, [el('b', {}, [t.t, el('small', { text: [t.year, WP.mode === 'rank' ? propTag(t.sc) : ''].filter(Boolean).join(' · ') })]), ...(t.sc.prop_by ? [el('p', { text: t.sc.prop_by, title: t.sc.prop_by })] : [])]), meter]); };
   let kids;
   if (WP.mode === 'rank') kids = [el('div', { className: 'pb-group' }, rows.map(row))];

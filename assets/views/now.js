@@ -103,11 +103,16 @@ const fmtV = (L, v) => v == null ? '—' : L.clock ? clockLabel(v) : num(v, '').
 const unitOf = (L, perDay) => L.clock ? '' : L.unit + (perDay && L.agg !== 'mean' ? ' a day' : '');
 // colour: the umbrella's hue mixed into the panel by score (0 → 10%, 100 → 100%)
 const share = (s) => Math.round(10 + (s / 100) * 90);
-const mix = (c, s) => `color-mix(in srgb, ${c} ${share(s)}%, #0d0b1c)`;
+const mix = (c, s) => { const p = share(s) / 100, a = hex(c), b = hex('#0d0b1c'); return `rgb(${a.map((x, i) => Math.round(x * p + b[i] * (1 - p))).join(',')})`; };   // = color-mix in srgb; spelled out so inkOn sees the same colour
 /** Dark text on a light cell, light text on a dark one: by the mixed colour's lightness, not the score (cyan is light long before red is). */
 const lum = (h) => { const n = parseInt(h.slice(1), 16), f = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
-const inkOn = (c, s) => { const p = share(s) / 100, L = lum(c) * p + lum('#0d0b1c') * (1 - p); return L > 0.18 ? 'var(--void)' : 'var(--ink)'; };
+/* The cell's real colour is mixed in sRGB (like color-mix), and the ink is black or white, whichever reads better. */
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const lumRGB = ([r, g, b]) => { const f = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const inkOn = (c, s, thin) => { const p = (share(s) / 100) * (thin ? 0.5 : 1),   // thin cells sit under a 50% panel veil (index.html)
+    a = hex(c), b = hex('#0d0b1c'), L = lumRGB(a.map((x, i) => x * p + b[i] * (1 - p)));
+  return L > 0.179 ? '#000' : '#fff'; };   // black or white: at least 4.58:1 on any cell (void/ink fall short on mid-tones)
 /** One number style per row: whole numbers when the row's values are whole or ≥ 100, else one decimal (phones: 21k for 5-digit values). */
 const decOf = (xs) => xs.every((x) => x == null || Number.isInteger(x) || Math.abs(x) >= 100) ? 0 : 1;
 const fmtCell = (L, v, dec) => L.clock ? clockLabel(v) : v === 0 ? '0' : innerWidth <= 640 && Math.abs(v) >= 10000 ? Math.round(v / 1000) + 'k' : v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -126,7 +131,7 @@ function rowsFor(W) {
 function heatmap(view, W) {
   const len1 = W.cols[0].b - W.cols[0].a + 1, groups = rowsFor(W), N = W.cols.length, end = lastData();
   const wLen = Math.max(1, Math.min(W.b, today) - W.a + 1);
-  const grid = el('div', { className: 'hm' + (N > 20 ? ' dense' : ''), style: `--n:${N}`, role: 'grid', 'aria-label': `Momentum heatmap, ${W.label}` });
+  const grid = el('div', { className: 'hm' + (N > 20 ? ' dense' : ''), style: `--n:${N}`, role: 'group', 'aria-label': `Momentum heatmap, ${W.label}. Arrow keys move between cells, Enter zooms in.` });
   // header
   grid.append(el('div', { className: 'hm-corner' }), ...W.cols.map((c, k) => el('button', { type: 'button', className: 'hm-head' + (c.sun ? ' sun' : '') + (c.a > today ? ' future' : ''), 'data-k': k,
     title: c.a === c.b ? dateLabel(c.a) : `${dateLabel(c.a)} – ${dateLabel(c.b)}`, onclick: () => go(...c.zoom) }, [c.sub ? el('small', { text: c.head }) : null, c.sub || c.head])),
@@ -148,9 +153,11 @@ function heatmap(view, W) {
         const x = xs[k], s = x && score(x.v, P, r.low);
         if (s != null && !x.thin) { colScores[k].push(s); gs[k].push(s); }
         const cl = 'hm-c' + (!x ? ' none' : x.v === 0 && !r.low ? ' zero' : '') + (x && x.thin ? ' thin' : '');
-        const cell = el('div', { className: cl, 'data-k': k, 'data-r': key, style: x && s != null && x.v !== 0 ? `background:${mix(g.color, s)};color:${inkOn(g.color, s)}` : '' },
+        const cell = el('div', { className: cl, 'data-k': k, 'data-r': key, style: x && s != null && x.v !== 0 ? `background:${mix(g.color, s)};color:${inkOn(g.color, s, x.thin)}` : '' },
           view.scale === 'week' && x ? [el('span', { text: fmtCell(r.L, x.v, dec) })] : []);
-        cell._t = { c, x, s, r }; return cell;
+        cell._t = { c, x, s, r }; cell.tabIndex = -1; cell.setAttribute('role', 'button');
+        cell.setAttribute('aria-label', `${view.scale === 'week' && x ? fmtCell(r.L, x.v, dec) + ' · ' : ''}${c.a === c.b ? dateLabel(c.a) : `${dateLabel(c.a)} – ${dateLabel(c.b)}`}, ${r.name}: ${x ? fmtV(r.L, x.v) + ' ' + unitOf(r.L, c.a !== c.b) : 'no data'}${s == null ? '' : `, percentile ${Math.round(r.low ? 100 - s : s)}`}`);
+        return cell;
       });
       // the row's own window: per-day value, its rank among same-length stretches, and the change on the window before
       const w = val(r.L, W.a, W.a + wLen - 1), wp = w && !w.thin ? score(w.v, poolFor(r.L, key, W.a, wLen), r.low) : null;
@@ -167,22 +174,39 @@ function heatmap(view, W) {
   const avg = (xs) => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null;
   const overall = [el('div', { className: 'hm-lab all', text: 'Momentum' }), ...colScores.map((xs, k) => { const s = avg(xs), c = W.cols[k];
     const e = el('div', { className: 'hm-c all' + (c.a > today ? ' future' : s == null ? ' none' : ''), 'data-k': k, style: s == null ? '' : `background:${mix('#dcd8ff', s)};color:${inkOn('#dcd8ff', s)}` }, view.scale === 'week' && s != null ? [el('span', { text: Math.round(s) })] : []);
-    e._t = { c, all: s, n: xs.length }; return e; }),
+    e._t = { c, all: s, n: xs.length }; if (c.a <= today) { e.tabIndex = -1; e.setAttribute('role', 'button'); e.setAttribute('aria-label', `${view.scale === 'week' && s != null ? Math.round(s) + ' · ' : ''}${c.a === c.b ? dateLabel(c.a) : `${dateLabel(c.a)} – ${dateLabel(c.b)}`}, Momentum: ${s == null ? 'no data' : Math.round(s) + ' of 100'}`); } return e; }),
   el('div', { className: 'hm-v', text: winScores.length ? Math.round(avg(winScores)) : '—' }), el('div', { className: 'hm-d', text: '' })];
   grid.append(...(SHOW_MOMENTUM ? overall : []), ...body);
   const live = W.cols.filter((c) => c.a <= today).length;
   const seas = view.scale === 'year' ? W.cols.map((c) => SEASON[SEASON_OF[+iso(c.a).slice(5, 7) - 1]]) : null;   // Year view: the ridge and the hiker take the season's hue
   for (const [umb, uid, gs] of waves) { const s = wave(uid, gs.map((xs) => avg(xs)), N, live, uid === 'fitness' ? seas : null); if (s) umb.append(s); }
   // tooltip + zoom; the Movies & TV row opens a poster strip instead, which the pointer can move into and click
-  grid.addEventListener('mousemove', (ev) => { const cell = ev.target.closest('.hm-c'), t = cell?._t; if (!t) { eTipOff(); return; }
+  const tip = (cell, ev, keys) => { const t = cell?._t; if (!t) { eTipOff(); return; }
     const when = t.c.a === t.c.b ? dateLabel(t.c.a) : `${dateLabel(t.c.a)} – ${dateLabel(t.c.b)}`;
     if ('all' in t) { eTipAt(ev, `<b>${when}</b><div><span>Momentum</span><span>${t.all == null ? '—' : Math.round(t.all)} / 100</span></div><div><span>Trackers</span><span>${t.n}</span></div>`); return; }
-    if (t.r.covers && coversPop(cell, t, when)) { eTipOff(); return; }
+    if (!keys && t.r.covers && coversPop(cell, t, when)) { eTipOff(); return; }
     const x = t.x;
     eTipAt(ev, `<b>${when}</b><div><span>${t.r.name}</span><span>${x ? fmtV(t.r.L, x.v) + ' ' + unitOf(t.r.L, t.c.a !== t.c.b) : 'no data'}</span></div>` +
       (x && t.c.a !== t.c.b ? `<div><span>Days with data</span><span>${x.cnt} of ${x.cov}</span></div>` : '') +
       (x && t.r.L.src && t.c.a === t.c.b && t.r.L.src.has(t.c.a) ? '<div><span>Source</span><span>Strava</span></div>' : '') +
-      `<div><span>Percentile vs the year before</span><span>${t.s == null ? '—' : Math.round(t.r.low ? 100 - t.s : t.s)}</span></div>`); });
+      `<div><span>Percentile vs the year before</span><span>${t.s == null ? '—' : Math.round(t.r.low ? 100 - t.s : t.s)}</span></div>`); };
+  grid.addEventListener('mousemove', (ev) => tip(ev.target.closest('.hm-c'), ev));
+  // keyboard: one tab stop for the whole grid (roving tabindex); arrows move by cell and row, Enter/Space zooms in
+  const keyCells = () => [...grid.querySelectorAll('.hm-c[tabindex]')];
+  const first = keyCells()[0]; if (first) first.tabIndex = 0;
+  grid.addEventListener('focusin', (ev) => { const cell = ev.target.closest('.hm-c'); if (!cell) return;
+    for (const c of grid.querySelectorAll('.hm-c[tabindex="0"]')) if (c !== cell) c.tabIndex = -1; cell.tabIndex = 0;
+    const r = cell.getBoundingClientRect(); tip(cell, { clientX: r.right, clientY: r.bottom }, true); });
+  grid.addEventListener('focusout', (ev) => { if (!grid.contains(ev.relatedTarget)) eTipOff(); });
+  grid.addEventListener('keydown', (ev) => { const cell = ev.target.closest('.hm-c'); if (!cell) return;
+    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); cell.click(); return; }
+    if (ev.key === 'Escape') { eTipOff(); return; }
+    const all = keyCells(), k = +cell.dataset.k, rows = [];
+    for (const c of all) { const last = rows[rows.length - 1]; if (last && +c.dataset.k > +last[last.length - 1].dataset.k) last.push(c); else rows.push([c]); }
+    const ri = rows.findIndex((r) => r.includes(cell)), row = rows[ri], ci = row.indexOf(cell);
+    const near = (r) => r && r.reduce((b, c) => Math.abs(+c.dataset.k - k) < Math.abs(+b.dataset.k - k) ? c : b);
+    const to = { ArrowLeft: row[ci - 1], ArrowRight: row[ci + 1], ArrowUp: near(rows[ri - 1]), ArrowDown: near(rows[ri + 1]), Home: row[0], End: row[row.length - 1] }[ev.key];
+    if (to) { ev.preventDefault(); to.focus(); } });
   grid.addEventListener('mouseleave', () => { eTipOff(); popLater(); });
   grid.addEventListener('mouseover', (ev) => { if (!ev.target.closest('.hm-c')?._t?.r?.covers) popLater(); });
   grid.addEventListener('click', (ev) => { const t = ev.target.closest('.hm-c')?._t; if (t && t.c.a <= today) { eTipOff(); popOff(); go(...t.c.zoom); } });
