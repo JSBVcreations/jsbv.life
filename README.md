@@ -38,5 +38,14 @@ runs every builder in update order on one invented world and then runs the priva
 skip themselves when an optional piece is missing: `openpyxl` (the AT log and the end-to-end run), `cryptography`
 (sealing), `node` (`test_stats.py`, which checks `assets/stats.js` against `scripts/lib/stats.py`).
 
+**Type check** (dev only; needs Node, nothing is installed in the repo and nothing is emitted):
+```
+npx -p typescript tsc -p .          # should print nothing
+```
+`tsconfig.json` checks the page scripts (`assets/*.js`, `assets/views/*.js`, `trail/at.js`; not the classic `assets/site.js`)
+in strict mode against their JSDoc. The shapes of the JSON they fetch are typedefs in `assets/types.js`, written from the
+builders that make them; change a typedef there when you change a builder's output. Pages still load the `.js` files as
+they are: there is no build step. (Plain `npx tsc` fetches an unrelated package called `tsc`, hence the `-p typescript`.)
+
 ## Credits
 Appalachian Trail elevation profile derived from [JasonSanford/every-mile](https://github.com/JasonSanford/every-mile) (BSD 3-Clause, © 2021 Jason Sanford).
