@@ -412,6 +412,11 @@ import { $, el, svg, MON, DOW, C as C0, fmtInt as n0, fixed1 as n1, esc, tipAt a
   const mins = (sec) => sec >= 3600 ? `${n1(sec / 3600)} h` : `${Math.round(sec / 60)} min`;
   const C = { ...C0, skip: '#4a4566' };
 
+  // The default Trail log tab (at.js) needs neither trail-radio.json nor this script's setup: start its module and data now
+  // so they load alongside trail-radio.json instead of after it (loadJSON shares the requests with at.js).
+  if (!location.hash || /^#(log|trail(-calendar|-weeks|-states|-hours)?)$/.test(location.hash)) {
+    import('./at.js').catch(() => {}); loadJSON('data/at-trip.json', { optional: true }); loadJSON('../step-song/data/at2019-log.json', { optional: true });
+  }
   let R;
   try { R = await loadJSON('data/trail-radio.json'); }
   catch (e) { $('#boot').textContent = 'Could not load data/trail-radio.json (run scripts/build_trail_radio.py; preview over http, not file://).'; return; }
